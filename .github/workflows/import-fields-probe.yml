@@ -18,14 +18,14 @@ jobs:
         run: |
           cat > q.sql <<'SQL'
           BEGIN READ ONLY;
-          SELECT m.name AS module, m.table_name, f.name, f.label, f.uitype, f.storage, f.column_name, f.is_active, f.picklist
+          SELECT m.name AS module, m.table_name, f.name, f.label, f.uitype, f.storage, f.column_name, f.is_active, f.config->>'picklist' AS picklist
             FROM ipy_field f JOIN ipy_module m ON m.id=f.module_id
             WHERE m.name IN ('leads','properties','associates')
-              AND f.uitype IN ('text','phone','number','decimal','picklist','user','reference','area','currency','email','integer')
+              AND f.is_active
               AND f.name ~* '(name|mobile|phone|size|area|locality|location|bed|bhk|categ|owner|assign|floor|portion|facing|house|unit|contact_type|status|country)'
             ORDER BY m.name, f.name;
           SELECT id, first_name, last_name FROM ipy_user WHERE first_name ILIKE 'deepak%';
-          SELECT p.name AS picklist, string_agg(v.value, ' | ' ORDER BY v.sort_order) AS options
+          SELECT p.name AS picklist, string_agg(v.value, ' | ' ORDER BY v.sequence) AS options
             FROM ipy_picklist p JOIN ipy_picklist_value v ON v.picklist_id=p.id
             WHERE p.name ~* '(floor|portion|facing|categ|contact_type|status|locality)' GROUP BY p.name ORDER BY 1;
           COMMIT;
