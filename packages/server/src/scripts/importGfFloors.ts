@@ -146,10 +146,10 @@ async function main(): Promise<void> {
   const createdThisRun = new Map<string, string>();
 
   let done = 0;
-  for (const row of sheet) {
+  const handle = async (row: SheetRow): Promise<void> => {
     if (++done % 500 === 0) console.log(`... ${done} of ${sheet.length} rows`);
     const ten = tenDigits(row.mobile);
-    if (!ten) { bump('skipped: mobile is not a valid 10-digit number'); continue; }
+    if (!ten) { bump('skipped: mobile is not a valid 10-digit number'); return; }
 
     // The sheet's words, translated to this CRM's dropdown words.
     const floor = row.floor ? (FLOOR_WORDS[row.floor] ?? row.floor) : null;
@@ -183,7 +183,7 @@ async function main(): Promise<void> {
         if (usable.facing) values.facing = usable.facing;
         if (row.house) values.unit_number = row.house;
         if (!row.name) bump('created with no name in the sheet');
-        if (!apply) continue;
+        if (!apply) return;
         let made;
         try {
           made = await createRecord(ctx, 'properties', values, { skipWorkflow: true });
@@ -193,7 +193,7 @@ async function main(): Promise<void> {
         }
         createdThisRun.set(ten, made.id);
         await db.query(`INSERT INTO ipy_gf_import_log (record_id, action, mobile) VALUES ($1,'created',$2)`, [made.id, ten]);
-        continue;
+        return;
       }
 
       bump(`found in ${target.module}`);
@@ -232,13 +232,23 @@ async function main(): Promise<void> {
       if (now.preferred_locations !== LOCALITY) { patch.preferred_locations = LOCALITY; bump('locality set'); }
       if (now.assigned_to !== deepak.id) { patch.assigned_to = deepak.id; bump('assigned to Deepak Goswami (changed)'); }
       if (now.contact_type !== CONTACT_TYPE) { patch.contact_type = CONTACT_TYPE; bump('contact type set to Seller'); }
-      if (Object.keys(patch).length === 0) { bump('nothing to change'); continue; }
+      if (Object.keys(patch).length === 0) { bump('nothing to change'); return; }
       if (apply) await updateRecord(ctx, module, id, patch, { skipWorkflow: true });
     } catch (error) {
       failures.push(`${ten}: ${String((error as Error).message).slice(0, 160)}`);
       bump('FAILED rows');
     }
+  };
+
+  // Rows run side by side in a few lanes. A number always goes to the same lane, so two rows with
+  // the same mobile still run one after the other.
+  const LANES = Number(process.env.GF_LANES) || 6;
+  const lanes: SheetRow[][] = Array.from({ length: LANES }, () => []);
+  for (const row of sheet) {
+    const ten = tenDigits(row.mobile) ?? '0';
+    lanes[Number(ten.slice(-4)) % LANES]!.push(row);
   }
+  await Promise.all(lanes.map(async (lane) => { for (const row of lane) await handle(row); }));
 
   console.log(apply ? '=== APPLIED ===' : '=== LOOK ONLY (nothing written) ===');
   console.log(`rows in the sheet: ${sheet.length} (took ${Math.round((Date.now() - started) / 1000)}s)`);
