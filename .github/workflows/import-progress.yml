@@ -1,0 +1,19 @@
+# How far the GF floor import has got. Read-only counts, no customer data.
+name: Import progress
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Counts
+        env:
+          PROD_DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+        run: |
+          printf "BEGIN READ ONLY;\nSELECT action, count(*), min(at), max(at) FROM ipy_gf_import_log GROUP BY action ORDER BY 1;\nSELECT now();\nCOMMIT;\n" | psql "$PROD_DATABASE_URL" -X -q -P pager=off 2>&1 || true
