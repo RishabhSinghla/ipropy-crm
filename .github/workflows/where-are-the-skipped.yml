@@ -1,0 +1,31 @@
+# Read-only: where do the numbers the GF import could not create already sit? Reads the sheet from the upload commit's history.
+name: Where are the skipped numbers
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run build -w @ipropy/shared
+      - run: npm run build -w @ipropy/mcp
+      - name: Look
+        env:
+          DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+        run: |
+          git show d2bb4ed:gf-floor-rows.json.gz | gunzip > /tmp/rows.json
+          cd packages/server
+          npx tsx src/scripts/whereAreTheSkipped.ts /tmp/rows.json
