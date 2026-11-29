@@ -1,0 +1,34 @@
+# Which fields and dropdown options the Contacts / Inventories / Associates modules really have. Read-only.
+name: Import fields probe
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fields
+        env:
+          PROD_DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+        run: |
+          cat > q.sql <<'SQL'
+          BEGIN READ ONLY;
+          SELECT m.name AS module, m.table_name, f.name, f.label, f.uitype, f.storage, f.column_name, f.is_active, f.picklist
+            FROM ipy_field f JOIN ipy_module m ON m.id=f.module_id
+            WHERE m.name IN ('leads','properties','associates')
+              AND f.uitype IN ('text','phone','number','decimal','picklist','user','reference','area','currency','email','integer')
+              AND f.name ~* '(name|mobile|phone|size|area|locality|location|bed|bhk|categ|owner|assign|floor|portion|facing|house|unit|contact_type|status|country)'
+            ORDER BY m.name, f.name;
+          SELECT id, first_name, last_name FROM ipy_user WHERE first_name ILIKE 'deepak%';
+          SELECT p.name AS picklist, string_agg(v.value, ' | ' ORDER BY v.sort_order) AS options
+            FROM ipy_picklist p JOIN ipy_picklist_value v ON v.picklist_id=p.id
+            WHERE p.name ~* '(floor|portion|facing|categ|contact_type|status|locality)' GROUP BY p.name ORDER BY 1;
+          COMMIT;
+          SQL
+          sed -i 's/^ *//' q.sql
+          psql "$PROD_DATABASE_URL" -X -q -P pager=off -f q.sql 2>&1 || true
