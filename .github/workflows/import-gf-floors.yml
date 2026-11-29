@@ -1,5 +1,5 @@
 # Owner's Greenfields floor sheet (29 Nov 2026). Type "apply" to write; anything else only looks and prints counts.
-# Needs data/gf-floor-rows.json.gz (the sheet's rows), which is added only for the run and removed after.
+# Needs gf-floor-rows.json.gz (the sheet's rows), which is added only for the run and removed after.
 name: Import GF floor sheet
 
 on:
@@ -30,7 +30,7 @@ jobs:
           DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
           APPLY: ${{ inputs.apply }}
         run: |
-          gunzip -c data/gf-floor-rows.json.gz > /tmp/rows.json
+          gunzip -c gf-floor-rows.json.gz > /tmp/rows.json
           cd packages/server
           if [ "$APPLY" = "apply" ]; then
             npx tsx src/scripts/importGfFloors.ts /tmp/rows.json --apply
