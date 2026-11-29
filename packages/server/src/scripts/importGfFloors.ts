@@ -60,7 +60,10 @@ async function main(): Promise<void> {
   const file = process.argv[2];
   const apply = process.argv.includes('--apply');
   if (!file) throw new Error('Usage: importGfFloors <rows.json> [--apply]');
-  const sheet = JSON.parse(readFileSync(file, 'utf8')) as SheetRow[];
+  const all = JSON.parse(readFileSync(file, 'utf8')) as SheetRow[];
+  const limit = Number(process.env.GF_LIMIT) || all.length;
+  const sheet = all.slice(0, limit);
+  const started = Date.now();
 
   const admin = await db.queryOne<{ id: string }>(`SELECT id FROM ipy_user WHERE is_admin AND is_active AND deleted_at IS NULL ORDER BY created_at LIMIT 1`);
   const deepak = await db.queryOne<{ id: string }>(
@@ -238,7 +241,7 @@ async function main(): Promise<void> {
   }
 
   console.log(apply ? '=== APPLIED ===' : '=== LOOK ONLY (nothing written) ===');
-  console.log(`rows in the sheet: ${sheet.length}`);
+  console.log(`rows in the sheet: ${sheet.length} (took ${Math.round((Date.now() - started) / 1000)}s)`);
   for (const [key, value] of [...count.entries()].sort()) console.log(`  ${key}: ${value}`);
   if (unmapped.size) {
     console.log('values that are not an option in this CRM (left blank on those records):');
