@@ -85,6 +85,29 @@ async function main(): Promise<void> {
     if (!set.has(word)) throw new Error(`The ${label} dropdown has no "${word}"`);
   }
 
+  // Words in the sheet that the dropdown does not have yet are added as new options (owner's yes, 29 Nov 2026),
+  // before any record is written, so every record can then be saved with them.
+  const wanted: [string, Set<string>, (row: SheetRow) => string | null][] = [
+    ['floor', known.floor, (row) => (row.floor ? (FLOOR_WORDS[row.floor] ?? row.floor) : null)],
+    ['portion_type', known.portion, (row) => (row.portion ? (PORTION_WORDS[row.portion] ?? row.portion) : null)],
+    ['facing', known.facing, (row) => row.facing],
+  ];
+  for (const [picklist, set, pick] of wanted) {
+    const missing = [...new Set(sheet.map(pick).filter((word): word is string => Boolean(word) && !set.has(word as string)))];
+    for (const word of missing) {
+      console.log(`${apply ? 'adding' : 'would add'} "${word}" to the ${picklist} dropdown`);
+      if (apply) {
+        await db.query(
+          `INSERT INTO ipy_picklist_value (picklist_id, value, label, sequence, is_active)
+           SELECT p.id, $2, $2, COALESCE((SELECT max(sequence) FROM ipy_picklist_value WHERE picklist_id = p.id), 0) + 1, true
+           FROM ipy_picklist p WHERE p.name = $1
+           ON CONFLICT DO NOTHING`, [picklist, word],
+        );
+      }
+      set.add(word);
+    }
+  }
+
   await registry.requireModule('properties');
 
   // Every live record that already carries one of these numbers, per module.
