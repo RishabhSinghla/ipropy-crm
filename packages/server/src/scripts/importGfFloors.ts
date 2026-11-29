@@ -142,7 +142,9 @@ async function main(): Promise<void> {
   const failures: string[] = [];
   const createdThisRun = new Map<string, string>();
 
+  let done = 0;
   for (const row of sheet) {
+    if (++done % 500 === 0) console.log(`... ${done} of ${sheet.length} rows`);
     const ten = tenDigits(row.mobile);
     if (!ten) { bump('skipped: mobile is not a valid 10-digit number'); continue; }
 
