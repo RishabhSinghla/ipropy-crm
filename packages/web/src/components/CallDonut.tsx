@@ -33,6 +33,11 @@ const SLOT = [
   { fill: 'fill-[#eb6834] dark:fill-[#d95926]', swatch: 'bg-[#eb6834] dark:bg-[#d95926]' },
   { fill: 'fill-[#1baf7a] dark:fill-[#199e70]', swatch: 'bg-[#1baf7a] dark:bg-[#199e70]' },
   { fill: 'fill-[#eda100] dark:fill-[#c98500]', swatch: 'bg-[#eda100] dark:bg-[#c98500]' },
+  // Slots 5-8, for the agent chart, which can have more than four slices.
+  { fill: 'fill-[#7b5bd6] dark:fill-[#8b6de0]', swatch: 'bg-[#7b5bd6] dark:bg-[#8b6de0]' },
+  { fill: 'fill-[#d6489b] dark:fill-[#c93d8e]', swatch: 'bg-[#d6489b] dark:bg-[#c93d8e]' },
+  { fill: 'fill-[#1fa8c9] dark:fill-[#1a96b4]', swatch: 'bg-[#1fa8c9] dark:bg-[#1a96b4]' },
+  { fill: 'fill-[#6b7a90] dark:fill-[#8593a8]', swatch: 'bg-[#6b7a90] dark:bg-[#8593a8]' },
 ];
 
 const SIZE = 120;
@@ -41,7 +46,7 @@ const THICKNESS = 16;
 /** The surface-coloured gap between slices, in degrees. */
 const GAP_DEGREES = 2;
 
-export function CallDonut({ title, slices, selected, onSelect, compact = false, unit = 'calls' }: {
+export function CallDonut({ title, slices, selected, onSelect, compact = false, unit = 'calls', size }: {
   title: string;
   slices: DonutSlice[];
   /** The slice whose filter is on, if any. */
@@ -49,6 +54,8 @@ export function CallDonut({ title, slices, selected, onSelect, compact = false, 
   onSelect: (key: string) => void;
   compact?: boolean;
   unit?: string;
+  /** Drawn size in pixels; the default is 120. Smaller lets four charts share a row. */
+  size?: number;
 }): JSX.Element {
   const [hovered, setHovered] = useState<string | null>(null);
   const total = slices.reduce((sum, slice) => sum + slice.count, 0);
@@ -73,10 +80,10 @@ export function CallDonut({ title, slices, selected, onSelect, compact = false, 
   return (
     <section className={cn('card flex min-w-0 flex-col', compact ? 'gap-1 p-2' : 'gap-3 p-3')}>
       <h2 className="text-xs font-semibold uppercase tracking-wide text-muted">{title}</h2>
-      <div className={cn('flex items-center', compact ? 'gap-1' : 'gap-4')}>
+      <div className={cn('flex items-center', compact ? 'gap-1' : size ? 'gap-3' : 'gap-4')}>
         <svg
-          width={compact ? 72 : SIZE}
-          height={compact ? 72 : SIZE}
+          width={compact ? 72 : (size ?? SIZE)}
+          height={compact ? 72 : (size ?? SIZE)}
           viewBox={`0 0 ${SIZE} ${SIZE}`}
           role="img"
           aria-label={`${title}: ${slices.map((s) => `${s.label} ${s.count}`).join(', ')}`}
@@ -116,7 +123,7 @@ export function CallDonut({ title, slices, selected, onSelect, compact = false, 
           </text>
         </svg>
 
-        <ul className={cn('min-w-0 flex-1 space-y-1', compact && 'max-h-20 overflow-y-auto')}>
+        <ul className={cn('min-w-0 flex-1 space-y-1', (compact || size) && 'max-h-28 overflow-y-auto')}>
           {slices.map((slice, index) => {
             const slot = SLOT[index % SLOT.length];
             const on = selected === slice.key;

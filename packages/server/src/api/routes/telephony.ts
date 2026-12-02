@@ -267,8 +267,8 @@ telephonyRouter.get('/calls/agents', asyncHandler(async (req, res) => {
 }));
 
 /**
- * How the calls the Calls page is showing split three ways — direction, picked
- * up, and when — for its three charts.
+ * How the calls the Calls page is showing split four ways — direction, picked
+ * up, when, and whose — for its four charts.
  *
  * The same filters as the list, so a slice counts exactly the rows clicking it
  * shows. `today`, `week` and `month` are the dates the page itself filters on,
@@ -304,8 +304,22 @@ telephonyRouter.get('/calls/breakdown', asyncHandler(async (req, res) => {
     params,
   );
   const n = (key: string): number => Number(row?.[key] ?? 0);
+
+  // Whose calls they were. A fresh filter set, because the statement above also binds the three dates and
+  // this one does not use them: Postgres refuses a bound parameter a statement never names.
+  const again = await callFilters(req, query);
+  const perAgent = await db.query<{ id: string | null; name: string | null; count: number }>(
+    `SELECT c.user_id AS id, trim(u.first_name || ' ' || u.last_name) AS name, COUNT(*)::int AS count
+       FROM ipy_call c LEFT JOIN ipy_user u ON u.id = c.user_id
+      ${again.clauses.length ? `WHERE ${again.clauses.join(' AND ')}` : ''}
+      GROUP BY c.user_id, u.first_name, u.last_name ORDER BY count DESC, u.first_name`,
+    again.params,
+  );
   res.json({
     total: n('total'),
+    agent: perAgent.rows.map((person) => ({
+      key: person.id ?? 'unknown', label: person.name?.trim() || 'Unknown', count: Number(person.count),
+    })),
     direction: [
       { key: 'outbound', count: n('outbound') },
       { key: 'inbound', count: n('inbound') },

@@ -156,10 +156,10 @@ export default function Calls(): JSX.Element {
     the direction donut into one solid ring — it keeps showing the whole split
     with Outgoing picked out, while the other two charts narrow to it.
   */
-  const without = (key: 'direction' | 'answered' | 'range'): Record<string, unknown> => {
+  const without = (key: 'direction' | 'answered' | 'range' | 'agent'): Record<string, unknown> => {
     const rest: Record<string, unknown> = {
       ...(disposition ? { disposition } : {}),
-      ...(agent ? { userId: agent } : {}),
+      ...(key !== 'agent' && agent ? { userId: agent } : {}),
       ...boundaries(),
     };
     if (key !== 'direction' && direction) rest.direction = direction;
@@ -169,9 +169,17 @@ export default function Calls(): JSX.Element {
   };
   const byDirection = useQuery({ queryKey: ['calls-breakdown', 'direction', without('direction')], queryFn: () => api.callsBreakdown(without('direction')) });
   const byAnswered = useQuery({ queryKey: ['calls-breakdown', 'answered', without('answered')], queryFn: () => api.callsBreakdown(without('answered')) });
+  const byAgent = useQuery({ queryKey: ['calls-breakdown', 'agent', without('agent')], queryFn: () => api.callsBreakdown(without('agent')) });
   const byWhen = useQuery({ queryKey: ['calls-breakdown', 'when', without('range')], queryFn: () => api.callsBreakdown(without('range')) });
   const count = (list: { key: string; count: number }[] | undefined, key: string): number =>
     list?.find((slice) => slice.key === key)?.count ?? 0;
+  // The six busiest agents get their own slice; everybody after them is one grey "Others" that is not a filter.
+  const agentSlices = (() => {
+    const all = byAgent.data?.agent ?? [];
+    const top = all.slice(0, 6).map((person) => ({ key: person.key, label: person.label.split(/\s+/)[0] || person.label, count: person.count }));
+    const rest = all.slice(6).reduce((sum, person) => sum + person.count, 0);
+    return rest > 0 ? [...top, { key: 'others', label: 'Others', count: rest, selectable: false }] : top;
+  })();
   const whenSelected = Object.entries(WHEN_SLICE_TO_RANGE).find(([, value]) => value === range)?.[0] ?? '';
 
   const calls = (data?.calls ?? []) as unknown as CallRow[];
@@ -220,8 +228,9 @@ export default function Calls(): JSX.Element {
         </label>
       </div>
 
-      <div className="grid gap-3 md:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <CallDonut
+          size={96}
           title="Direction"
           selected={direction}
           onSelect={setDirection}
@@ -233,6 +242,7 @@ export default function Calls(): JSX.Element {
           ]}
         />
         <CallDonut
+          size={96}
           title="Picked up"
           selected={answered}
           onSelect={setAnswered}
@@ -242,6 +252,7 @@ export default function Calls(): JSX.Element {
           ]}
         />
         <CallDonut
+          size={96}
           title="When"
           selected={whenSelected}
           onSelect={(key) => setRange(key ? WHEN_SLICE_TO_RANGE[key] ?? '' : '')}
@@ -251,6 +262,13 @@ export default function Calls(): JSX.Element {
             { key: 'month', label: 'Earlier this month', count: count(byWhen.data?.when, 'month') },
             { key: 'earlier', label: 'Before this month', count: count(byWhen.data?.when, 'earlier') },
           ]}
+        />
+        <CallDonut
+          size={96}
+          title="Agent"
+          selected={agent}
+          onSelect={setAgent}
+          slices={agentSlices}
         />
       </div>
 

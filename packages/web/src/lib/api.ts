@@ -1059,6 +1059,7 @@ export const api = {
     direction: { key: string; count: number }[];
     answered: { key: string; count: number }[];
     when: { key: string; count: number }[];
+    agent: { key: string; label: string; count: number }[];
   }>(`/api/telephony/calls/breakdown${qs(params)}`),
   /** Whose calls this person may filter the Calls page to. */
   callAgents: () => get<{ canSeeAll: boolean; agents: { id: string; name: string }[] }>('/api/telephony/calls/agents'),
