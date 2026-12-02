@@ -56,6 +56,20 @@ async function main(): Promise<void> {
   for (const [, list] of sameModule) { const key = list[0]!.module; perModule.set(key, (perModule.get(key) ?? 0) + 1); }
   for (const [key, value] of perModule) console.log(`  inside ${key}: ${value}`);
 
+  // With TAG=apply, every record in a shared group gets the tag "Duplicate mobile", so the team reviews
+  // them inside the CRM (Tags filter) and no number or name ever leaves it. Nothing is merged or edited.
+  if (process.env.TAG === 'apply') {
+    const ids = [...new Set(shared.flatMap(([, list]) => list.map((h) => h.id)))];
+    const tag = await db.query<{ id: string }>(
+      `INSERT INTO ipy_tag (name, color) VALUES ('Duplicate mobile', '#dc2626')
+       ON CONFLICT (name) DO UPDATE SET name = EXCLUDED.name RETURNING id`,
+    );
+    const done = await db.query(
+      `INSERT INTO ipy_tag_link (tag_id, record_id) SELECT $1::uuid, unnest($2::uuid[]) ON CONFLICT DO NOTHING`,
+      [tag.rows[0]!.id, ids],
+    );
+    console.log(`records tagged "Duplicate mobile": ${done.rowCount} new (${ids.length} records in all)`);
+  }
   // Counts only: no phone numbers and no names are printed.
 }
 

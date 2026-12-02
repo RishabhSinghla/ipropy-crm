@@ -3,6 +3,10 @@ name: Cross-module duplicate mobiles
 
 on:
   workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Type apply to tag the duplicate records inside the CRM'
+        default: 'look'
 
 permissions:
   contents: read
@@ -23,6 +27,7 @@ jobs:
       - name: Look
         env:
           DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+          TAG: ${{ inputs.tag }}
         run: |
           cd packages/server
           npx tsx src/scripts/crossModuleDuplicates.ts
