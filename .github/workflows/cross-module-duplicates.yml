@@ -1,0 +1,28 @@
+# Read-only: which mobile numbers are held by more than one record, across the modules?
+name: Cross-module duplicate mobiles
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run build -w @ipropy/shared
+      - run: npm run build -w @ipropy/mcp
+      - name: Look
+        env:
+          DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+        run: |
+          cd packages/server
+          npx tsx src/scripts/crossModuleDuplicates.ts
