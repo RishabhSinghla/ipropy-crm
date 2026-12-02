@@ -1,7 +1,7 @@
 /**
  * Read-only. Is any mobile number held by more than one record, across Contacts, Inventories, Associates
  * (and any other module in the same mobile-number group)? Looks at every phone field, not only the main
- * mobile. Writes nothing.
+ * mobile. Writes nothing and prints counts only, never a number or a name.
  *
  *   DATABASE_URL=… npx tsx src/scripts/crossModuleDuplicates.ts
  */
@@ -56,11 +56,7 @@ async function main(): Promise<void> {
   for (const [, list] of sameModule) { const key = list[0]!.module; perModule.set(key, (perModule.get(key) ?? 0) + 1); }
   for (const [key, value] of perModule) console.log(`  inside ${key}: ${value}`);
 
-  console.log('--- cross-module list: number | holders (module/field "name" record id) ---');
-  for (const [ten, list] of crossModule.slice(0, 400)) {
-    console.log(`${ten} | ${list.map((h) => `${h.module}/${h.field} "${h.name ?? ''}" ${h.id}`).join('; ')}`);
-  }
-  if (crossModule.length > 400) console.log(`... ${crossModule.length - 400} more not listed`);
+  // Counts only: no phone numbers and no names are printed.
 }
 
 main().then(() => pool.end(), (error) => { console.error(error); void pool.end(); process.exit(1); });
