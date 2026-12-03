@@ -1587,7 +1587,11 @@ function QueueCard({
             a dark page.
           */
           active
-            ? 'bg-brand-50 before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-brand-600 dark:bg-brand-700'
+            /* 3 December 2026, the owner: the open row was too faint to spot
+               in the left pane. One step deeper wash (50 → 100) and a slightly
+               thicker edge bar (1 → 1.5), not a solid fill, so it stays easy on
+               the eyes. */
+            ? 'bg-brand-100 before:absolute before:inset-y-0 before:left-0 before:w-1.5 before:bg-brand-600 dark:bg-brand-700'
             : 'hover:bg-[var(--surface-muted)] dark:hover:bg-slate-800',
         )}
       >
