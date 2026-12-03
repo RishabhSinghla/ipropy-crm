@@ -1,4 +1,4 @@
-/** Read-only. How many Locality dropdown options are blank, and how many are used by no record? */
+/** Read-only. Locality dropdown: blank/unused options, and the records held by each locality, biggest first. */
 import { db, pool } from '../db/pool.js';
 import { countRecordsWithValue } from '../core/metadata/picklists.js';
 
@@ -9,10 +9,16 @@ async function main(): Promise<void> {
     const blank = values.rows.filter((v) => !v.value.trim() || !v.label.trim());
     console.log(`picklist ${list.name}: ${values.rows.length} options; blank value or label: ${blank.length}`);
     const unused: string[] = [];
+    const used: { value: string; total: number; byModule: string }[] = [];
     for (const v of values.rows) {
       if (!v.value.trim()) continue;
-      if ((await countRecordsWithValue(list.name, v.value)).total === 0) unused.push(v.value);
+      const usage = await countRecordsWithValue(list.name, v.value);
+      if (usage.total === 0) unused.push(v.value);
+      else used.push({ value: v.value, total: usage.total, byModule: usage.byField.map((r) => `${r.module} ${r.count}`).join(', ') });
     }
+    used.sort((a, b) => b.total - a.total);
+    for (const row of used.slice(0, 30)) console.log(`  LOCALITY ${row.value}: ${row.total} (${row.byModule})`);
+    console.log(`  records with a locality in all: ${used.reduce((n, r) => n + r.total, 0)}`);
     console.log(`  options no record uses: ${unused.length}`);
     console.log(`  first unused: ${unused.slice(0, 40).join(' | ')}`);
   }
