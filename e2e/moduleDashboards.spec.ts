@@ -77,8 +77,10 @@ test('clicking a bar opens the list with the same number of records', async ({ p
 });
 
 test('it fits a phone without sideways scrolling', async ({ page }) => {
+  // The menu is a drawer on a phone; reaching the tab by clicking is proved at desktop width above.
   await page.setViewportSize({ width: 390, height: 800 });
-  await openContactsTab(page);
+  await page.goto('/dashboard?view=leads');
+  await expect(page.getByTestId('module-chart-status')).toBeVisible({ timeout: 30_000 });
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
 });

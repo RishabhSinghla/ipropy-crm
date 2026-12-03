@@ -41,13 +41,23 @@ const per = (cost: number, count: number): string => (count > 0 && cost > 0 ? ru
 const iso = (d: Date): string => d.toISOString().slice(0, 10);
 const daysAgo = (n: number): string => iso(new Date(Date.now() - n * 864e5));
 
-export function DashboardViewTabs({ view }: { view: 'widgets' | 'roi' }): JSX.Element {
+/** The dashboard's tabs: the overview, one per module, and the money report. */
+export const MODULE_TABS = [
+  { key: 'leads', label: 'Contacts' },
+  { key: 'properties', label: 'Inventories' },
+  { key: 'associates', label: 'Associates' },
+] as const;
+
+export function DashboardViewTabs({ view }: { view: 'widgets' | 'roi' | string }): JSX.Element {
   const tab = (active: boolean): string =>
-    cn('rounded-full px-3 py-1.5 text-sm font-medium transition-colors',
+    cn('shrink-0 rounded-full px-3 py-1.5 text-sm font-medium transition-colors',
       active ? 'bg-brand-600 text-white' : 'text-muted hover:bg-slate-100 dark:hover:bg-slate-800');
   return (
-    <div className="mb-3 flex gap-1.5" role="tablist" aria-label="Dashboard sections">
-      <Link to="/dashboard" role="tab" aria-selected={view === 'widgets'} className={tab(view === 'widgets')}>Dashboards</Link>
+    <div className="mb-3 flex gap-1.5 overflow-x-auto" role="tablist" aria-label="Dashboard sections">
+      <Link to="/dashboard" role="tab" aria-selected={view === 'widgets'} className={tab(view === 'widgets')}>Overview</Link>
+      {MODULE_TABS.map((m) => (
+        <Link key={m.key} to={`/dashboard?view=${m.key}`} role="tab" aria-selected={view === m.key} className={tab(view === m.key)}>{m.label}</Link>
+      ))}
       <Link to="/dashboard?view=roi" role="tab" aria-selected={view === 'roi'} className={tab(view === 'roi')}>What earns money</Link>
     </div>
   );

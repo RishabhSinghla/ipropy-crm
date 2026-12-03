@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { type Dashboard, type DashboardWidget, type FilterGroup, type FilterOperator, formatIndianPrice, relativeTime } from '@ipropy/shared';
 import {
   Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart,
-  Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
+  Pie, PieChart, RadialBar, RadialBarChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
 import GridLayout, { useContainerWidth, type EventCallback, type Layout, type LayoutItem } from 'react-grid-layout';
 import 'react-grid-layout/css/styles.css';
@@ -21,7 +21,8 @@ import { Badge, ConfirmDialog, Dropdown, DropdownItem, EmptyState, Modal, Skelet
 import WidgetBuilder from '../components/WidgetBuilder';
 import { ChartFrame, SeriesSummary, formatValue, type Series } from '../components/ChartFrame';
 import { PeekLink } from '../components/PeekLink';
-import RoiReport, { DashboardViewTabs } from '../components/RoiReport';
+import RoiReport, { DashboardViewTabs, MODULE_TABS } from '../components/RoiReport';
+import ModuleDashboard from '../components/ModuleDashboard';
 
 const PALETTE = ['#6366f1', '#22c55e', '#f59e0b', '#ec4899', '#0ea5e9', '#a855f7', '#14b8a6', '#f97316', '#64748b', '#ef4444'];
 
@@ -40,7 +41,8 @@ export default function DashboardPage(): JSX.Element {
   const queryClient = useQueryClient();
   const { user } = useApp();
   const [searchParams] = useSearchParams();
-  const view = searchParams.get('view') === 'roi' ? 'roi' : 'widgets';
+  const requestedView = searchParams.get('view');
+  const view = requestedView === 'roi' ? 'roi' : requestedView && MODULE_TABS.some((t) => t.key === requestedView) ? 'module' : 'widgets';
   const isDesktop = useMediaQuery('(min-width: 1024px)');
 
   const { data: dashboards } = useQuery({ queryKey: ['dashboards'], queryFn: () => api.dashboards() });
@@ -111,6 +113,15 @@ export default function DashboardPage(): JSX.Element {
       toast.error('Could not set the default', (err as Error).message);
     }
   };
+
+  if (view === 'module') {
+    return (
+      <div className="p-4 sm:p-6">
+        <DashboardViewTabs view={requestedView as string} />
+        <ModuleDashboard module={requestedView as string} />
+      </div>
+    );
+  }
 
   if (view === 'roi') {
     return (
@@ -668,34 +679,8 @@ function bucketRange(bucket: string, interval?: string): { start: string; end: s
   return { start: start.toISOString().slice(0, 10), end: end.toISOString().slice(0, 10) };
 }
 
-function Widget({ widget }: { widget: DashboardWidget }): JSX.Element {
-  const { data, isLoading, error } = useQuery({
-    queryKey: ['widget', widget.id],
-    queryFn: () => api.widgetData(widget.id),
-    staleTime: 60_000,
-  });
-
-  if (isLoading) {
-    return (
-      <div className="card p-4">
-        <Skeleton className="mb-3 h-4 w-32" />
-        <Skeleton className="h-20 w-full" />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="card p-4">
-        <p className="text-sm font-medium">{widget.title}</p>
-        <p className="mt-2 text-xs text-negative">{(error as Error).message}</p>
-      </div>
-    );
-  }
-
-  const d = (data ?? {}) as Record<string, unknown>;
-
-  const content = (() => {
+/** The drawing of one widget, given its data. Also used by the module dashboards' charts. */
+export function WidgetContent({ widget, data: d }: { widget: DashboardWidget; data: Record<string, unknown> }): JSX.Element {
   switch (widget.type) {
     case 'metric':
       return <MetricCard widget={widget} data={d} />;
@@ -712,6 +697,10 @@ function Widget({ widget }: { widget: DashboardWidget }): JSX.Element {
       return <PieCard widget={widget} data={d} donut={widget.type === 'donut'} />;
     case 'funnel':
       return <FunnelCard widget={widget} data={d} />;
+    case 'grouped_bar':
+      return <GroupedBarCard widget={widget} data={d} />;
+    case 'radial':
+      return <RadialCard widget={widget} data={d} />;
     case 'inventory_status':
       return <StackedCard widget={widget} data={d} />;
     case 'table':
@@ -740,7 +729,36 @@ function Widget({ widget }: { widget: DashboardWidget }): JSX.Element {
         </div>
       );
   }
-  })();
+}
+
+function Widget({ widget }: { widget: DashboardWidget }): JSX.Element {
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['widget', widget.id],
+    queryFn: () => api.widgetData(widget.id),
+    staleTime: 60_000,
+  });
+
+  if (isLoading) {
+    return (
+      <div className="card p-4">
+        <Skeleton className="mb-3 h-4 w-32" />
+        <Skeleton className="h-20 w-full" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="card p-4">
+        <p className="text-sm font-medium">{widget.title}</p>
+        <p className="mt-2 text-xs text-negative">{(error as Error).message}</p>
+      </div>
+    );
+  }
+
+  const d = (data ?? {}) as Record<string, unknown>;
+
+  const content = <WidgetContent widget={widget} data={d} />;
 
   // Keep every widget usable when it becomes a large dashboard tile. This is
   // visual scaling rather than a fixed font size, so charts, labels and table
@@ -1042,7 +1060,8 @@ function BarCard({
   const series = (data.series as Series[] | undefined) ?? [];
   const format = (data.format as string) ?? widget.config.format;
   const groupBy = widget.config.groupBy as string | undefined;
-  const drillable = Boolean(widget.config.module && groupBy);
+  // A Task chart groups a chase date into Overdue/Today/..., which is not one value a list can filter on.
+  const drillable = Boolean(widget.config.module && groupBy && !widget.config.bucket);
 
   if (!series.length) return <EmptyWidget title={widget.title} />;
 
@@ -1060,17 +1079,12 @@ function BarCard({
         <ResponsiveContainer width="100%" height={horizontal ? Math.max(180, series.length * 32) : '100%'}>
           <BarChart data={series} layout={horizontal ? 'vertical' : 'horizontal'} margin={{ top: 4, right: 8, left: horizontal ? 8 : 0, bottom: 4 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="text-slate-200 dark:text-slate-800" vertical={!horizontal} horizontal={horizontal} />
-            {horizontal ? (
-              <>
-                <XAxis type="number" tick={{ fontSize: 10 }} tickFormatter={(v: number) => shortFormat(v, format)} />
-                <YAxis type="category" dataKey="label" tick={{ fontSize: 10 }} width={110} />
-              </>
-            ) : (
-              <>
-                <XAxis dataKey="label" tick={{ fontSize: 10 }} interval={0} angle={series.length > 5 ? -25 : 0} textAnchor={series.length > 5 ? 'end' : 'middle'} height={series.length > 5 ? 55 : 30} />
-                <YAxis tick={{ fontSize: 10 }} tickFormatter={(v: number) => shortFormat(v, format)} width={55} />
-              </>
-            )}
+            {/* Not wrapped in a fragment: recharts finds its axes among the chart's direct children, and a
+                fragment around them drew the bars with no axis labels at all. */}
+            {horizontal && <XAxis type="number" tick={{ fontSize: 10 }} tickFormatter={(v: number) => shortFormat(v, format)} />}
+            {horizontal && <YAxis type="category" dataKey="label" tick={{ fontSize: 10 }} width={110} />}
+            {!horizontal && <XAxis dataKey="label" tick={{ fontSize: 10 }} interval={0} angle={series.length > 5 ? -25 : 0} textAnchor={series.length > 5 ? 'end' : 'middle'} height={series.length > 5 ? 55 : 30} />}
+            {!horizontal && <YAxis tick={{ fontSize: 10 }} tickFormatter={(v: number) => shortFormat(v, format)} width={55} />}
             <Tooltip
               formatter={(v: number) => formatValue(v, format)}
               contentStyle={{ fontSize: 12, borderRadius: 8, border: '1px solid #e2e8f0' }}
@@ -1431,6 +1445,78 @@ function AiInsightCard({ widget }: { widget: DashboardWidget }): JSX.Element {
           Generate an AI read of the live numbers on this dashboard.
         </p>
       )}
+    </div>
+  );
+}
+
+/** Clustered bars: one group of side-by-side bars per value, one bar per value of the second field. */
+function GroupedBarCard({ widget, data }: { widget: DashboardWidget; data: Record<string, unknown> }): JSX.Element {
+  const navigate = useNavigate();
+  const groups = (data.stacked as { key: string; label: string; segments: { key: string; label: string; value: number; color?: string | null }[] }[] | undefined) ?? [];
+  if (!groups.length) return <EmptyWidget title={widget.title} />;
+  const groupBy = widget.config.groupBy as string | undefined;
+  const splitBy = (widget.config.splitBy as string | undefined) ?? (widget.config.stackBy as string | undefined);
+  const parts = [...new Map(groups.flatMap((g) => g.segments.map((x) => [x.key, x] as const))).values()];
+  const rows = groups.map((g) => ({
+    key: g.key, label: g.label,
+    ...Object.fromEntries(g.segments.map((x) => [`s_${x.key}`, x.value])),
+  }));
+  const drillable = Boolean(widget.config.module && groupBy && splitBy && !widget.config.bucket);
+  const drill = (groupKey: string, partKey: string): void => {
+    if (!drillable) return;
+    const withGroup = withCondition(widget.config.filter, groupBy!, 'equals', groupKey);
+    const path = drillPath(widget.config.module, withCondition(withGroup, splitBy!, 'equals', partKey));
+    if (path) navigate(path);
+  };
+  const summary: Series[] = groups.map((g) => ({ key: g.key, label: g.label, value: g.segments.reduce((n, x) => n + x.value, 0) }));
+  return (
+    <div className="card flex h-full flex-col p-4">
+      <p className="mb-3 text-sm font-medium">{widget.title}</p>
+      <ChartFrame title={widget.title} series={summary} format="number">
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={rows} margin={{ top: 4, right: 8, left: 0, bottom: 4 }}>
+            <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="text-slate-200 dark:text-slate-800" vertical={false} />
+            <XAxis dataKey="label" tick={{ fontSize: 10 }} interval={0} angle={rows.length > 5 ? -25 : 0} textAnchor={rows.length > 5 ? 'end' : 'middle'} height={rows.length > 5 ? 55 : 30} />
+            <YAxis tick={{ fontSize: 10 }} width={45} />
+            <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8, border: '1px solid #e2e8f0' }} />
+            <Legend wrapperStyle={{ fontSize: 10 }} />
+            {parts.map((part, i) => (
+              <Bar key={part.key} tabIndex={-1} dataKey={`s_${part.key}`} name={part.label} fill={part.color ?? PALETTE[i % PALETTE.length]}
+                radius={[3, 3, 0, 0]} cursor={drillable ? 'pointer' : undefined}
+                onClick={(row: { key?: string }) => row.key !== undefined && drill(row.key, part.key)} />
+            ))}
+          </BarChart>
+        </ResponsiveContainer>
+      </ChartFrame>
+    </div>
+  );
+}
+
+/** Concentric bars: the biggest value is the outer ring. Good for a handful of values. */
+function RadialCard({ widget, data }: { widget: DashboardWidget; data: Record<string, unknown> }): JSX.Element {
+  const navigate = useNavigate();
+  const series = ((data.series as Series[] | undefined) ?? []).slice(0, 8);
+  if (!series.length) return <EmptyWidget title={widget.title} />;
+  const groupBy = widget.config.groupBy as string | undefined;
+  const drillable = Boolean(widget.config.module && groupBy && !widget.config.bucket);
+  const rows = series.map((s, i) => ({ ...s, fill: s.color ?? palette(widget, i) }));
+  return (
+    <div className="card flex h-full flex-col p-4">
+      <p className="mb-3 text-sm font-medium">{widget.title}</p>
+      <ChartFrame title={widget.title} series={series} format="number">
+        <ResponsiveContainer width="100%" height="100%">
+          <RadialBarChart data={rows} innerRadius="25%" outerRadius="95%" startAngle={90} endAngle={-270}>
+            <RadialBar dataKey="value" background cornerRadius={4} tabIndex={-1} cursor={drillable ? 'pointer' : undefined}
+              onClick={(row: { key?: string }) => {
+                if (!drillable || row.key === undefined) return;
+                const path = drillPath(widget.config.module, withCondition(widget.config.filter, groupBy!, 'equals', row.key));
+                if (path) navigate(path);
+              }} />
+            <Tooltip contentStyle={{ fontSize: 12, borderRadius: 8, border: '1px solid #e2e8f0' }} />
+            <Legend iconSize={8} wrapperStyle={{ fontSize: 10 }} formatter={(_v, entry) => (entry.payload as { label?: string })?.label ?? ''} />
+          </RadialBarChart>
+        </ResponsiveContainer>
+      </ChartFrame>
     </div>
   );
 }

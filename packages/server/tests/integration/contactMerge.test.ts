@@ -51,16 +51,17 @@ describe('audited duplicate contact consolidation', () => {
     expect((await db.queryOne<{ is_deleted: boolean }>('SELECT is_deleted FROM ipy_record WHERE id=$1', [property.id]))!.is_deleted).toBe(false);
     expect((await db.query('SELECT 1 FROM ipy_record_merge_archive WHERE batch_key=$1', [group.key])).rows).toHaveLength(0);
   });
-  it('creates a Lead for an Inventory-only duplicate group without losing house numbers', async () => {
+  it('keeps one Inventory record for an Inventory-only duplicate group without losing house numbers', async () => {
     const ctx = await adminContext(); const mobile = phone();
     const a = await recordService.createRecord(ctx, 'properties', propertyInput({ mobile, unit_number: 'C-3' }));
     const b = await recordService.createRecord(ctx, 'properties', propertyInput({ mobile: phone(), unit_number: 'D-4' }));
     await db.query('UPDATE ipy_e_properties SET mobile=$2 WHERE record_id=$1', [b.id, mobile]);
     const group = (await previewContactMerge(ctx)).groups.find(g => g.members.some(m => m.id === a.id))!;
     const result = await mergeContactGroup(ctx, group);
-    const lead = await recordService.getRecord(ctx, 'leads', result.id as string);
-    expect(lead.values.unit_no).toContain('C-3'); expect(lead.values.unit_no).toContain('D-4');
-    expect(result.archived).toBe(2);
+    // 3 December 2026: a group with no contact is merged into the inventory, not turned into a new lead.
+    const kept = await recordService.getRecord(ctx, 'properties', result.id as string);
+    expect(kept.values.unit_number).toContain('C-3'); expect(kept.values.unit_number).toContain('D-4');
+    expect(result.archived).toBe(1);
   });
   it('retains historical overdue follow-ups without relaxing interactive date validation', async () => {
     const { ctx, lead, group } = await legacyPair();

@@ -22,7 +22,7 @@ beforeAll(async () => {
 afterAll(async () => { if (recordId) await db.query(`DELETE FROM ipy_record WHERE id = $1`, [recordId]); });
 
 const sees = async (email: string) =>
-  (await recordService.listRecords(await contextFor(email), 'leads', { search: name, pageSize: 50 })).data.some((r) => r.id === recordId);
+  (await recordService.listRecords(await contextFor(email), 'leads', { search: name, pageSize: 50 })).rows.some((r) => r.id === recordId);
 
 describe('a record somebody else owns', () => {
   it('is still the creator\'s for a few minutes, so create-then-assign works', async () => {

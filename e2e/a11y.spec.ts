@@ -94,6 +94,14 @@ test.describe('accessibility', () => {
     expect(violations, summarise(violations)).toEqual([]);
   });
 
+  test('a module dashboard tab has no violations', async ({ page }) => {
+    await page.goto('/dashboard?view=leads');
+    await expect(page.getByTestId('module-chart-status')).toBeVisible({ timeout: 30_000 });
+    await page.waitForTimeout(2500); // the charts animate in; axe must not measure an empty canvas
+    const { violations } = await scan(page);
+    expect(violations, summarise(violations)).toEqual([]);
+  });
+
   test('list view has no violations', async ({ page }) => {
     await page.goto('/leads');
     await waitForRecords(page);

@@ -182,6 +182,8 @@ export type WidgetType =
   | 'tasks'
   | 'calendar'
   | 'inventory_status'
+  | 'grouped_bar'
+  | 'radial'
   | 'pipeline_forecast'
   | 'iframe'
   | 'markdown';
@@ -208,8 +210,14 @@ export interface WidgetConfig {
   aggregate?: 'count' | 'sum' | 'avg' | 'min' | 'max';
   aggregateField?: string;
   groupBy?: string;
-  /** date field used for time series */
+  /** date field used for time series, and for the chart's own date range */
   dateField?: string;
+  /** the chart's own date range: one of DATE_PRESETS (see datePresets.ts) */
+  datePreset?: string;
+  /** grouped bar: the second field that splits each bar */
+  splitBy?: string;
+  /** 'relative_day': group a date field into overdue / today / tomorrow / later / none */
+  bucket?: 'relative_day';
   interval?: 'day' | 'week' | 'month' | 'quarter' | 'year';
   filter?: FilterGroup;
   /** view to pull from instead of a raw filter */

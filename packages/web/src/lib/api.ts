@@ -916,6 +916,8 @@ export const api = {
   roiReport: (params: Record<string, string>) =>
     get<Record<string, unknown>>(`/api/dashboards/roi?${new URLSearchParams(params).toString()}`),
   widgetData: (widgetId: string) => get<Record<string, unknown>>(`/api/dashboards/widgets/${widgetId}/data`),
+  moduleCharts: (module: string) =>
+    get<{ module: string; label: string; charts: { key: string; title: string; type: string; config: Record<string, unknown> }[] }>(`/api/dashboards/modules/${module}`),
   previewWidget: (type: string, config: Record<string, unknown>) =>
     post<Record<string, unknown>>('/api/dashboards/preview', { type, config }),
   createDashboard: (data: Record<string, unknown>) => post<{ id: string }>('/api/dashboards', data),

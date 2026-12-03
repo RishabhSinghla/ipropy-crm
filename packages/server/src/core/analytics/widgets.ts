@@ -5,7 +5,7 @@
  * into a result, so dashboards and the AI's data tools share the same code
  * path and the same permission scoping.
  */
-import type { FilterGroup, WidgetConfig, WidgetType } from '@ipropy/shared';
+import { dateRangeFor, isDatePreset, type FilterGroup, type WidgetConfig, type WidgetType } from '@ipropy/shared';
 import { db, type Tx } from '../../db/pool.js';
 import { BadRequestError } from '../../utils/errors.js';
 import { registry } from '../metadata/registry.js';
@@ -109,7 +109,7 @@ export async function runWidget(
   // UUIDs or failing to resolve after a metadata refresh. Accept both shapes
   // on read so existing dashboards immediately become understandable; all
   // current editors continue to save the canonical names.
-  config = await normaliseConfigFieldNames(config);
+  config = withDatePreset(await normaliseConfigFieldNames(config), ctx.user.timezone);
   switch (type) {
     case 'metric':
     case 'gauge':
@@ -117,8 +117,11 @@ export async function runWidget(
     case 'bar':
     case 'pie':
     case 'donut':
+    case 'radial':
     case 'leaderboard':
       return runGrouped(ctx, config, conn, type);
+    case 'grouped_bar':
+      return runStacked(ctx, { ...config, stackBy: config.splitBy ?? config.stackBy }, conn, 'grouped_bar');
     case 'line':
     case 'area':
       return runTimeSeries(ctx, config, conn, type);
@@ -129,7 +132,7 @@ export async function runWidget(
     case 'tasks':
       return runTable(ctx, config, conn, type);
     case 'inventory_status':
-      return runStacked(ctx, config, conn);
+      return runStacked(ctx, config, conn, 'inventory_status');
     case 'pipeline_forecast':
       return runForecast(ctx, config, conn);
     case 'heatmap':
@@ -159,6 +162,28 @@ export async function runWidget(
     default:
       throw new BadRequestError(`Unknown widget type '${type}'`);
   }
+}
+
+/**
+ * A chart's own date range. The preset becomes two ordinary conditions on the chart's date field (created
+ * date unless the chart says otherwise), so lists, saved views and this engine all read dates one way.
+ * A preset that does not exist is refused: ignoring it would show a chart that claims "Today" and counts
+ * everything.
+ */
+function withDatePreset(config: WidgetConfig, timeZone: string | null | undefined): WidgetConfig {
+  if (config.datePreset === undefined || config.datePreset === null || config.datePreset === '') return config;
+  if (!isDatePreset(config.datePreset)) throw new BadRequestError(`Unknown date range '${String(config.datePreset)}'`);
+  const range = dateRangeFor(config.datePreset, new Date(), timeZone || 'Asia/Kolkata');
+  if (!range) return config;
+  const field = config.dateField || 'created_at';
+  const conditions = [
+    { field, operator: 'greater_or_equal', value: range.from },
+    { field, operator: 'less_than', value: range.to },
+  ];
+  const filter = config.filter
+    ? { logic: 'AND' as const, conditions: [config.filter, ...conditions] }
+    : { logic: 'AND' as const, conditions };
+  return { ...config, filter } as WidgetConfig;
 }
 
 /**
@@ -333,14 +358,36 @@ async function runGrouped(ctx: ScopeContext, config: WidgetConfig, conn: Tx, typ
   const agg = config.aggregate ?? 'count';
   const limit = config.limit ?? 25;
 
+  // The Task chart: a chase date grouped into what a rep acts on, not one bar per calendar day.
+  const dayBuckets = config.bucket === 'relative_day';
+  const groupExpr = dayBuckets
+    ? `(CASE WHEN ${grouped.expr} IS NULL THEN 'none'
+             WHEN (${grouped.expr})::date < CURRENT_DATE THEN 'overdue'
+             WHEN (${grouped.expr})::date = CURRENT_DATE THEN 'today'
+             WHEN (${grouped.expr})::date = CURRENT_DATE + 1 THEN 'tomorrow'
+             ELSE 'later' END)`
+    : `${grouped.expr}::text`;
+  // A dropdown that takes several values (a buyer's preferred localities): each value is its own bar, and a
+  // record counts under every value it holds instead of the whole list being one odd label.
+  const several = !dayBuckets && grouped.field?.uitype === 'multipicklist';
+  const spread = several ? `LEFT JOIN LATERAL jsonb_array_elements_text(COALESCE(${grouped.expr}, '[]'::jsonb)) AS spread(v) ON true` : '';
+  const keyExpr = several ? 'spread.v' : groupExpr;
   const res = await conn.query<{ key: string | null; value: number }>(
-    `SELECT ${grouped.expr}::text AS key, ${aggregateExpr(agg, expr)} AS value
-     ${from} ${where}
+    `SELECT ${keyExpr} AS key, ${aggregateExpr(agg, expr)} AS value
+     ${from} ${spread} ${where}
      GROUP BY 1
-     ORDER BY 2 DESC
-     LIMIT ${params.add(limit)}`,
+     ${dayBuckets ? '' : 'ORDER BY 2 DESC'}
+     ${dayBuckets ? '' : `LIMIT ${params.add(limit)}`}`,
     params.all(),
   );
+  if (dayBuckets) {
+    const order = ['overdue', 'today', 'tomorrow', 'later', 'none'];
+    const words: Record<string, string> = { overdue: 'Overdue', today: 'Today', tomorrow: 'Tomorrow', later: 'Later', none: 'No task' };
+    const colours: Record<string, string> = { overdue: '#dc2626', today: '#d97706', tomorrow: '#2563eb', later: '#64748b', none: '#94a3b8' };
+    const byKey = new Map(res.rows.map((r) => [r.key ?? '', Number(r.value)]));
+    const series = order.map((key) => ({ key, label: words[key]!, value: byKey.get(key) ?? 0, color: colours[key] }));
+    return { type, series, total: series.reduce((a, b) => a + b.value, 0), format: 'number' };
+  }
 
   // Resolve labels: picklist labels, user names, or referenced record labels.
   const labels = await resolveGroupLabels(conn, grouped, res.rows.map((r) => r.key));
@@ -510,7 +557,7 @@ async function runFunnel(ctx: ScopeContext, config: WidgetConfig, conn: Tx): Pro
     };
   });
 
-  return { type: 'funnel', stages, keys: order, total: first };
+  return { type: 'funnel', stages, keys: order, total: first, meta: { counted: grouped.total } };
 }
 
 // ---------------------------------------------------------------------------
@@ -549,7 +596,7 @@ async function runTable(ctx: ScopeContext, config: WidgetConfig, conn: Tx, type:
 // ---------------------------------------------------------------------------
 
 /** Grouped counts split by a second dimension — inventory by project × status. */
-async function runStacked(ctx: ScopeContext, config: WidgetConfig, conn: Tx): Promise<WidgetResult> {
+async function runStacked(ctx: ScopeContext, config: WidgetConfig, conn: Tx, type: string): Promise<WidgetResult> {
   const stackBy = (config.stackBy as string) ?? 'status';
   /*
     A tile that groups by a field the model no longer has is an empty shelf,
@@ -562,7 +609,7 @@ async function runStacked(ctx: ScopeContext, config: WidgetConfig, conn: Tx): Pr
     anything. Same judgement `/api/public/projects` already makes.
   */
   if (!config.module || !config.groupBy) {
-    return { type: 'inventory_status', stacked: [], note: 'This tile groups by a field that no longer exists.' };
+    return { type, stacked: [], note: 'This tile groups by a field that no longer exists.' };
   }
 
   const module = await registry.requireModule(config.module);
@@ -602,7 +649,7 @@ async function runStacked(ctx: ScopeContext, config: WidgetConfig, conn: Tx): Pr
       b.segments.reduce((s, x) => s + x.value, 0) - a.segments.reduce((s, x) => s + x.value, 0))
     .slice(0, config.limit ?? 10);
 
-  return { type: 'inventory_status', stacked };
+  return { type, stacked };
 }
 
 // ---------------------------------------------------------------------------

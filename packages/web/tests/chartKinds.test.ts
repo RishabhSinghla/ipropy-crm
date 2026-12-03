@@ -3,7 +3,7 @@
  * turn a chart's question into the right kind of widget, and none may change what is being counted.
  */
 import { describe, expect, it } from 'vitest';
-import { CHART_KINDS, applyChartKind } from '../../../src/lib/chartKinds';
+import { CHART_KINDS, applyChartKind } from '../src/lib/chartKinds';
 
 const question = { module: 'leads', aggregate: 'count', groupBy: 'status', dateField: 'created_at', datePreset: 'this_month' } as const;
 

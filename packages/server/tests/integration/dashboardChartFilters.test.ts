@@ -4,11 +4,11 @@
  * could list. Every record here carries a unique marker, so nothing depends on what is already stored.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { db } from '../../../../src/db/pool.js';
-import { registry } from '../../../../src/core/metadata/registry.js';
-import { recordService } from '../../../../src/core/entity/recordService.js';
-import { runWidget } from '../../../../src/core/analytics/widgets.js';
-import { adminContext, authUser, contextFor, SEEDED } from '../../fixtures.js';
+import { db } from '../../src/db/pool.js';
+import { registry } from '../../src/core/metadata/registry.js';
+import { recordService } from '../../src/core/entity/recordService.js';
+import { runWidget } from '../../src/core/analytics/widgets.js';
+import { adminContext, authUser, contextFor, SEEDED } from './fixtures.js';
 
 const marker = `ChartCheck${Date.now()}`;
 const ids: string[] = [];
@@ -61,7 +61,9 @@ describe('a grouped bar (a second field splits each bar)', () => {
   it('adds up to the same total as the plain bar', async () => {
     const admin = await adminContext();
     const plain = await runWidget(admin, 'bar', { ...base });
-    const grouped = await runWidget(admin, 'grouped_bar', { ...base, splitBy: 'country_code' });
+    const leads = await registry.requireModule('leads');
+    const split = leads.fields.find((f) => f.isActive && f.uitype === 'picklist' && (f.options?.length ?? 0) > 1)!.name;
+    const grouped = await runWidget(admin, 'grouped_bar', { ...base, splitBy: split });
     const groupedTotal = (grouped.stacked ?? []).reduce((n, bar) => n + sum(bar.segments), 0);
     expect(groupedTotal).toBe(sum(plain.series));
     expect((grouped.stacked ?? []).length).toBeGreaterThan(0);

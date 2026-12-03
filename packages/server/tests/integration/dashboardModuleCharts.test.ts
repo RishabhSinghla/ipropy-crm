@@ -5,10 +5,10 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
-import { createApp } from '../../../../src/app.js';
-import { registry } from '../../../../src/core/metadata/registry.js';
-import { runWidget } from '../../../../src/core/analytics/widgets.js';
-import { adminContext, adminEmail, signIn } from '../../fixtures.js';
+import { createApp } from '../../src/app.js';
+import { registry } from '../../src/core/metadata/registry.js';
+import { runWidget } from '../../src/core/analytics/widgets.js';
+import { adminContext, adminEmail, signIn } from './fixtures.js';
 
 const KEYS = ['locality', 'contact_type', 'source', 'call_log', 'task', 'lost_reason', 'status', 'agent'];
 let app: ReturnType<typeof createApp>;

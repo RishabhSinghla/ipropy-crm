@@ -1,12 +1,14 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import type { WidgetConfig } from '@ipropy/shared';
+import { isLostReasonField, type FieldMeta, type WidgetConfig, type WidgetType } from '@ipropy/shared';
 import { db, transaction, type Tx } from '../../db/pool.js';
 import { asyncHandler } from '../../middleware/errorHandler.js';
 import { getScope, getUser, requireAuth } from '../../middleware/auth.js';
 import { ForbiddenError, NotFoundError } from '../../utils/errors.js';
 import { normaliseConfigFieldNames, runWidget } from '../../core/analytics/widgets.js';
 import { buildRoiReport, roiFilterOptions } from '../../core/analytics/roi.js';
+import { registry } from '../../core/metadata/registry.js';
+import { canAccessModule } from '../../core/permissions/index.js';
 
 export const dashboardsRouter = Router();
 dashboardsRouter.use(requireAuth);
@@ -51,6 +53,50 @@ dashboardsRouter.get('/roi', asyncHandler(async (req, res) => {
   const report = await buildRoiReport({ ...q, source: q.source || undefined, agentId });
   const options = user.isAdmin ? await roiFilterOptions() : { sources: (await roiFilterOptions()).sources, agents: [] };
   res.json({ ...report, options, scopedToMe: !user.isAdmin });
+}));
+
+/**
+ * The ready-made charts of one module's dashboard tab (owner, 3 December 2026): Locality, Contact Type,
+ * Source, Call Log, Task, Lost Reason, Status and Agent. They are worked out from the module's own
+ * fields, so a module without a Source field simply has no Source chart rather than an empty one.
+ * Each chart is an ordinary widget question; the screen adds the date range and the shape.
+ */
+const pickedBy = (field: FieldMeta, picklist: string, names: string[]) =>
+  field.config?.picklist === picklist || names.includes(field.name);
+
+dashboardsRouter.get('/modules/:module', asyncHandler(async (req, res) => {
+  const user = getUser(req);
+  const module = await registry.getModule(req.params.module!);
+  if (!module || !module.isActive || !module.isEntity) throw new NotFoundError('Module not found');
+  if (!(await canAccessModule(user, module.name, 'view'))) throw new ForbiddenError();
+
+  const fields = module.fields.filter((f) => f.isActive);
+  const find = (test: (f: FieldMeta) => boolean) => fields.find(test)?.name;
+  const status = find((f) => f.name === module.pipelineField || f.columnName === module.pipelineField);
+  const owner = find((f) => f.uitype === 'owner') ?? find((f) => f.columnName === 'owner_id' || f.name === 'owner_id');
+  const chase = find((f) => f.columnName === 'next_followup_at' || f.name === 'next_followup_at' || f.name === 'next_follow_up');
+
+  const wanted: { key: string; title: string; type: WidgetType; groupBy?: string; extra?: Partial<WidgetConfig> }[] = [
+    { key: 'locality', title: 'Locality', type: 'leaderboard', groupBy: find((f) => pickedBy(f, 'locality', ['locality'])), extra: { limit: 12 } },
+    { key: 'contact_type', title: 'Contact Type', type: 'donut', groupBy: find((f) => pickedBy(f, 'contact_type', ['contact_type'])) },
+    { key: 'source', title: 'Source', type: 'donut', groupBy: find((f) => pickedBy(f, 'lead_source', ['source', 'lead_source'])) },
+    { key: 'call_log', title: 'Call Log', type: 'bar', groupBy: 'last_call_disposition' },
+    { key: 'task', title: 'Task', type: 'bar', groupBy: chase, extra: { bucket: 'relative_day' } },
+    { key: 'lost_reason', title: 'Lost Reason', type: 'leaderboard', groupBy: find(isLostReasonField), extra: { limit: 12 } },
+    { key: 'status', title: 'Status', type: 'funnel', groupBy: status },
+    { key: 'agent', title: 'Agent', type: 'leaderboard', groupBy: owner, extra: { limit: 15 } },
+  ];
+
+  const charts = wanted.filter((w) => w.groupBy).map((w) => ({
+    key: w.key,
+    title: w.title,
+    type: w.type,
+    config: {
+      module: module.name, aggregate: 'count', groupBy: w.groupBy, dateField: 'created_at', datePreset: 'all_time',
+      ...w.extra,
+    } as WidgetConfig,
+  }));
+  res.json({ module: module.name, label: module.label, charts });
 }));
 
 dashboardsRouter.get('/:id', asyncHandler(async (req, res) => {
