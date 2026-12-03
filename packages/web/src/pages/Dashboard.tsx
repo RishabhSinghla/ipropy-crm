@@ -1250,16 +1250,7 @@ function FunnelCard({ widget, data }: { widget: DashboardWidget; data: Record<st
             <div className="flex items-baseline justify-between text-xs">
               <span className="font-medium text-slate-700 dark:text-slate-300">{stage.label}</span>
               <span className="flex items-baseline gap-2">
-                <span className="font-semibold tnum">{stage.value}</span>
-                {i > 0 && (
-                  <span className={cn(
-                    'text-2xs tnum',
-                    stage.conversionFromPrevious >= 70 ? 'text-positive'
-                      : stage.conversionFromPrevious >= 40 ? 'text-amber-700 dark:text-amber-400' : 'text-negative',
-                  )}>
-                    {stage.conversionFromPrevious}%
-                  </span>
-                )}
+                <span className="font-semibold tnum">({stage.value})</span>
               </span>
             </div>
             <div className="mt-1 h-6 overflow-hidden rounded bg-slate-100 dark:bg-slate-800">
@@ -1275,14 +1266,6 @@ function FunnelCard({ widget, data }: { widget: DashboardWidget; data: Record<st
           </div>
         ))}
       </div>
-      {stages.length > 1 && (
-        <p className="mt-3 border-t border-slate-100 pt-2 text-2xs text-muted dark:border-slate-800">
-          End-to-end conversion:{' '}
-          <span className="font-semibold text-slate-700 tnum dark:text-slate-300">
-            {stages[stages.length - 1].conversionFromFirst}%
-          </span>
-        </p>
-      )}
     </div>
   );
 }
@@ -1320,7 +1303,7 @@ function StackedCard({ widget, data }: { widget: DashboardWidget; data: Record<s
                 >
                   {group.label}
                 </span>
-                <span className="shrink-0 text-slate-500 tnum">{total} units</span>
+                <span className="shrink-0 text-slate-500 tnum">({total} units)</span>
               </div>
               <div className="mt-1 flex h-5 overflow-hidden rounded">
                 {group.segments.map((seg) => (

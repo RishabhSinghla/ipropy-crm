@@ -46,6 +46,7 @@ test('a chart\'s date range changes that chart and no other', async ({ page }) =
 test('the shape can be switched and the number stays the same', async ({ page }) => {
   await openContactsTab(page);
   const status = page.getByTestId('module-chart-status');
+  await expect(status).toHaveAttribute('data-chart-total', /^\d+$/, { timeout: 30_000 }); // wait for the first answer
   const total = await status.getAttribute('data-chart-total');
   for (const [label, kind] of [['Donut', 'donut'], ['Horizontal bar', 'bar'], ['Funnel', 'funnel'], ['Line', 'line']] as const) {
     await page.getByRole('button', { name: /Chart type for Status/i }).click();

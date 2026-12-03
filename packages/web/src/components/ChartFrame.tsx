@@ -77,17 +77,14 @@ export function ChartFrame({
  * makes the plotted marks hard to read.  Counts get a share of the displayed
  * total; money and averages keep their configured format. */
 export function SeriesSummary({ series, format }: { series: Series[]; format?: string }): JSX.Element {
-  const total = series.reduce((sum, item) => sum + Number(item.value || 0), 0);
+  // The owner (3 December 2026): the count in brackets after its name, and no percentages.
   return (
     <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 border-t border-slate-100 pt-2 text-2xs text-muted dark:border-slate-800">
       {series.map((item) => (
         <span key={item.key} className="inline-flex max-w-full items-center gap-1">
           {item.color && <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: item.color }} />}
           <span className="max-w-[9rem] truncate" title={item.label}>{item.label}</span>
-          <span className="shrink-0 font-medium text-slate-700 tnum dark:text-slate-200">
-            {formatValue(item.value, format)}
-            {format !== 'currency' && total > 0 ? ` (${((item.value / total) * 100).toFixed(1)}%)` : ''}
-          </span>
+          <span className="shrink-0 font-medium text-slate-700 tnum dark:text-slate-200">({formatValue(item.value, format)})</span>
         </span>
       ))}
     </div>
