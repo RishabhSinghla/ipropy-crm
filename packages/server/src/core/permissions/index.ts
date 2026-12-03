@@ -36,6 +36,14 @@ let roleTreeCache: Map<string, string[]> | null = null; // roleId → descendant
 
 const CACHE_TTL_MS = 60_000;
 
+/**
+ * Whoever typed a record in may keep working it for a few minutes (create it, hand it to a colleague, finish
+ * the form). After that it is the owner's alone. Owner, 3 December 2026: an agent must see only their own
+ * records, plus those of people their role hierarchy allows. Before this a record stayed visible to its
+ * creator for ever, even after it was reassigned, so tasks of other agents showed in their queue.
+ */
+const CREATOR_GRACE_MINUTES = 15;
+
 // In-flight load promises — prevents cache stampede when many concurrent requests
 // miss the cache at once (e.g. after a permission change invalidates it).
 const profileLoadPromises = new Map<string, Promise<ProfileCacheEntry>>();
@@ -396,7 +404,7 @@ export async function recordScopeSql(
 
   return `(
     ${RECORD_ALIAS}.owner_id = ANY(${ownerParam}::uuid[])
-    OR ${RECORD_ALIAS}.created_by = ${userParam}::uuid
+    OR (${RECORD_ALIAS}.created_by = ${userParam}::uuid AND ${RECORD_ALIAS}.created_at > now() - interval '${CREATOR_GRACE_MINUTES} minutes')
     OR EXISTS (
       SELECT 1 FROM ipy_record_share rs
       WHERE rs.record_id = ${RECORD_ALIAS}.id
@@ -468,13 +476,13 @@ export async function canAccessRecord(
   // then refuses to load.
   if (action === 'view' && await hasCapability(user, 'records.view_all')) return true;
 
-  const record = await conn.queryOne<{ owner_id: string | null; created_by: string | null }>(
-    `SELECT owner_id, created_by FROM ipy_record WHERE id = $1`,
+  const record = await conn.queryOne<{ owner_id: string | null; created_by: string | null; just_created: boolean }>(
+    `SELECT owner_id, created_by, created_at > now() - interval '${CREATOR_GRACE_MINUTES} minutes' AS just_created FROM ipy_record WHERE id = $1`,
     [recordId],
   );
   if (!record) return false;
 
-  if (record.owner_id === user.id || record.created_by === user.id) return true;
+  if (record.owner_id === user.id || (record.created_by === user.id && record.just_created)) return true;
   if (record.owner_id && ctx.groupIds.includes(record.owner_id)) return true;
   if (record.owner_id && (action === 'view'
     ? (await hierarchyVisibleOwnerIds(ctx, moduleName, conn)).includes(record.owner_id)
