@@ -1,0 +1,24 @@
+# Read-only: blank and unused Locality dropdown options.
+name: Locality options probe
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run build -w @ipropy/shared
+      - run: npm run build -w @ipropy/mcp
+      - env:
+          DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+        run: |
+          cd packages/server
+          npx tsx src/scripts/localityOptionsProbe.ts
