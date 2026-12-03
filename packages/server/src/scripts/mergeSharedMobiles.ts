@@ -18,7 +18,9 @@ async function main(): Promise<void> {
   await registry.warmup();
   const admin = await db.queryOne<{ id: string }>(`SELECT id FROM ipy_user WHERE is_admin AND is_active AND deleted_at IS NULL ORDER BY created_at LIMIT 1`);
   if (!admin) throw new Error('No administrator found');
-  const ctx: ServiceContext = { user: await loadUser(admin.id), subordinateIds: [], groupIds: [], system: true, source: 'duplicate-merge' };
+  const user = await loadUser(admin.id);
+  if (!user) throw new Error('Could not load the administrator');
+  const ctx: ServiceContext = { user, subordinateIds: [], groupIds: [], system: true, source: 'duplicate-merge' };
 
   const { groups, review } = await previewContactMerge(ctx);
   const byTarget = new Map<string, number>();
