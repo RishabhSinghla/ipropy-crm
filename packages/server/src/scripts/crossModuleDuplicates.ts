@@ -14,7 +14,7 @@ type Hold = { module: string; field: string; id: string; name: string | null; te
 
 async function main(): Promise<void> {
   const modules = (await registry.getModules({ entityOnly: true }))
-    .filter((m) => m.settings?.mobileIdentityGroup || ['leads', 'properties', 'associates'].includes(m.name));
+    .filter((m) => m.settings?.mobileIdentityGroup || ['leads', 'properties', 'associates', 'builder_floors'].includes(m.name));
   console.log(`modules checked: ${modules.map((m) => `${m.name}${m.settings?.mobileIdentityGroup ? '' : ' (not in the rule group)'}`).join(', ')}`);
 
   const holds: Hold[] = [];
@@ -55,6 +55,27 @@ async function main(): Promise<void> {
   const perModule = new Map<string, number>();
   for (const [, list] of sameModule) { const key = list[0]!.module; perModule.set(key, (perModule.get(key) ?? 0) + 1); }
   for (const [key, value] of perModule) console.log(`  inside ${key}: ${value}`);
+
+  // How the groups are shaped (counts only): which module mixes each group holds, joined through shared numbers.
+  const shape = new Map<string, number>();
+  const parent = new Map<string, string>();
+  const find = (x: string): string => { let r = x; while (parent.get(r) !== r) r = parent.get(r)!; return r; };
+  for (const h of holds) if (!parent.has(h.id)) parent.set(h.id, h.id);
+  for (const [, list] of shared) for (const h of list) parent.set(find(h.id), find(list[0]!.id));
+  const comps = new Map<string, Map<string, Set<string>>>();
+  for (const h of holds) {
+    if (!shared.some(([, l]) => l.some((x) => x.id === h.id)) && find(h.id) === h.id) continue;
+    const root = find(h.id);
+    const byModule = comps.get(root) ?? new Map<string, Set<string>>();
+    byModule.set(h.module, (byModule.get(h.module) ?? new Set()).add(h.id));
+    comps.set(root, byModule);
+  }
+  for (const byModule of comps.values()) {
+    if ([...byModule.values()].reduce((n, ids) => n + ids.size, 0) < 2) continue;
+    const key = [...byModule].map(([m, ids]) => `${m}x${ids.size}`).sort().join(' + ');
+    shape.set(key, (shape.get(key) ?? 0) + 1);
+  }
+  for (const [key, value] of shape) console.log(`  group shape ${key}: ${value}`);
 
   // With TAG=apply, every record in a shared group gets the tag "Duplicate mobile", so the team reviews
   // them inside the CRM (Tags filter) and no number or name ever leaves it. Nothing is merged or edited.
