@@ -1,0 +1,29 @@
+# Read-only: why does one agent see other agents' records? Counts and role names only.
+name: Who sees what
+on:
+  workflow_dispatch:
+    inputs:
+      agent:
+        description: 'Agent full name'
+        default: 'Shikha Jha'
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run build -w @ipropy/shared
+      - run: npm run build -w @ipropy/mcp
+      - env:
+          DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+          AGENT: ${{ inputs.agent }}
+        run: |
+          cd packages/server
+          npx tsx src/scripts/whoSeesWhat.ts
