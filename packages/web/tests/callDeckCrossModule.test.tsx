@@ -55,7 +55,9 @@ it('ends and saves a builder row call while another Lead remains selected', asyn
     expect(dial).toHaveBeenCalledWith({ to: '9999999999', module: 'builder_floors', recordId: 'builder-row' });
     expect(useLiveCall.getState().call?.queueUrl).toBeUndefined();
     expect(container.textContent).toContain('builder_floors/builder-row');
-    expect(container.textContent).not.toContain('Save & Next');
+    // Drawn but dead: there is no next record for a call started outside the queue.
+    const next = Array.from(container.querySelectorAll('button')).find((item) => item.textContent?.includes('Save & Next'));
+    expect(next?.disabled).toBe(true);
     await click('End call');
     expect(hangup).toHaveBeenCalledWith({ module: 'builder_floors', recordId: 'builder-row' });
     expect(container.textContent).toContain('Not answered');

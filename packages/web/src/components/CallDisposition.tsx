@@ -150,6 +150,7 @@ export function CallDispositionProvider({
     }
     placingRef.current = true;
     const clean = number.replace(/[^\d+]/g, '');
+    lastRung.set(clean.replace(/\D/g, '').slice(-10), Date.now());
     const callOn = onRecordId || recordId;
     const callModule = onModule || module;
     const sameQueue = callModule === module && callOn === recordId;
@@ -225,6 +226,8 @@ export function CallDispositionProvider({
   useEffect(() => {
     if (!pendingAutoDial || pendingAutoDial !== recordId || live || !autoNumber) return;
     setPendingAutoDial(null);
+    const rungAt = lastRung.get(String(autoNumber).replace(/\D/g, '').slice(-10));
+    if (rungAt && Date.now() - rungAt < REDIAL_GUARD_MS) return;
     void startCall(String(autoNumber));
     // `startCall` is recreated on every render and guards itself with a ref.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -236,6 +239,10 @@ export function CallDispositionProvider({
     </CallDispositionContext.Provider>
   );
 }
+
+/** When each number was last rung from this browser, so an automatic dial never rings the same person twice in a row. */
+const lastRung = new Map<string, number>();
+const REDIAL_GUARD_MS = 3 * 60_000;
 
 export function CallButton({ to, iconOnly = false, round = false, plain = false, active = false, textOnly = false, recordId, module }: { to: string; iconOnly?: boolean; round?: boolean; plain?: boolean; active?: boolean;
   /** The word and no icon — the record's menu bar is words only (10 October 2026). */

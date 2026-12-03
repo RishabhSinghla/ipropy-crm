@@ -148,7 +148,7 @@ beforeEach(() => {
   on('FROM ipy_sharing_rule', []);
   on('FROM ipy_group_member', []);
   on('SELECT id FROM ipy_user', []);
-  on('SELECT owner_id, created_by FROM ipy_record', []);
+  on('SELECT owner_id, created_by', []);
   on('FROM ipy_record_share', []);
 });
 
@@ -240,7 +240,7 @@ describe('recordScopeSql', () => {
     const p = new SqlParams();
     const sql = await recordScopeSql(scopeCtx(user()), 'leads', p);
     expect(sql).toContain('r.owner_id = ANY($1::uuid[])');
-    expect(sql).toContain('r.created_by = $2::uuid');
+    expect(sql).toContain('r.created_by = $2::uuid AND r.created_at > now()');
     expect(sql).toContain('rs.subject_id = ANY($3::uuid[])');
     expect(p.all()).toEqual([[user().id, 'g1'], user().id, [user().id, 'g1', 'r2']]);
   });
@@ -300,8 +300,8 @@ describe('recordScopeSql', () => {
 // ---------------------------------------------------------------------------
 
 describe('canAccessRecord', () => {
-  const recordOwnedBy = (ownerId: string | null, createdBy = 'someone-else') =>
-    on('SELECT owner_id, created_by FROM ipy_record', [{ owner_id: ownerId, created_by: createdBy }]);
+  const recordOwnedBy = (ownerId: string | null, createdBy = 'someone-else', justCreated = true) =>
+    on('SELECT owner_id, created_by', [{ owner_id: ownerId, created_by: createdBy, just_created: justCreated }]);
 
   it('lets the owner in', async () => {
     recordOwnedBy('u_1');
@@ -311,6 +311,11 @@ describe('canAccessRecord', () => {
   it('lets the creator in', async () => {
     recordOwnedBy('someone-else', 'u_1');
     expect(await canAccessRecord(scopeCtx(user()), 'leads', 'rec', 'view')).toBe(true);
+  });
+
+  it('stops letting the creator in once the record has been somebody else\'s for a while', async () => {
+    recordOwnedBy('someone-else', 'u_1', false);
+    expect(await canAccessRecord(scopeCtx(user()), 'leads', 'rec', 'view')).toBe(false);
   });
 
   it('lets a group owner in', async () => {

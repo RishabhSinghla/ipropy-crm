@@ -375,8 +375,14 @@ function readableDay(day: string): string {
   return new Date(year!, month! - 1, date!).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 }
 
-/** The three ways out. Two of them keep the call; one says it never happened. */
+/**
+ * The three ways out, each in its own colour (owner, 3 December 2026): amber says nothing happened, green
+ * keeps the call, indigo moves on. Save & Next is always drawn: it used to vanish while the next record
+ * was still being looked up, so the row jumped and the buttons moved under the rep's finger.
+ */
+const WAY_OUT = 'btn-sm border-transparent text-white disabled:cursor-not-allowed disabled:opacity-60';
 function WaysOut({ deck }: { deck: CallDeckState }): JSX.Element {
+  const noNext = !deck.nextLabel;
   return (
     <footer className="flex flex-wrap items-center gap-2 border-t border-[var(--border)] bg-[var(--surface-subtle)] p-2">
       <button
@@ -384,7 +390,7 @@ function WaysOut({ deck }: { deck: CallDeckState }): JSX.Element {
         onClick={deck.onDiscard}
         disabled={deck.saving}
         title="Nobody was spoken to — write nothing"
-        className="btn-secondary btn-sm shrink-0"
+        className={cn('btn shrink-0 bg-amber-700 hover:bg-amber-800', WAY_OUT)}
       >
         Not Called
       </button>
@@ -393,24 +399,24 @@ function WaysOut({ deck }: { deck: CallDeckState }): JSX.Element {
         onClick={() => deck.onSave(false)}
         disabled={deck.saving}
         title="Save this call and keep the call deck ready"
-        className="btn-secondary btn-sm min-w-0 flex-1"
+        className={cn('btn min-w-0 flex-1 bg-emerald-700 hover:bg-emerald-800', WAY_OUT)}
       >
         {deck.saving && <Spinner className="h-3 w-3" />}
         <span className="truncate">Save &amp; Exit</span>
       </button>
-      {deck.nextLabel && (
-        <button
-          type="button"
-          onClick={() => deck.onSave(true)}
-          disabled={deck.saving}
-          title={deck.confirmNext
+      <button
+        type="button"
+        onClick={() => deck.onSave(true)}
+        disabled={deck.saving || noNext}
+        title={noNext
+          ? 'There is no next record in this list, or it is still loading'
+          : deck.confirmNext
             ? `Save this call and prepare ${deck.nextLabel}; you will confirm before it rings`
             : `Save this call and ring ${deck.nextLabel}`}
-          className="btn-primary btn-sm shrink-0"
-        >
-          {deck.confirmNext ? 'Save & Prepare Next →' : 'Save & Next →'}
-        </button>
-      )}
+        className={cn('btn shrink-0 bg-indigo-700 hover:bg-indigo-800', WAY_OUT)}
+      >
+        {deck.confirmNext ? 'Save & Prepare Next →' : 'Save & Next →'}
+      </button>
     </footer>
   );
 }
