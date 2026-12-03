@@ -1588,10 +1588,10 @@ function QueueCard({
           */
           active
             /* 3 December 2026, the owner: the open row was too faint to spot
-               in the left pane. One step deeper wash (50 → 100) and a slightly
-               thicker edge bar (1 → 1.5), not a solid fill, so it stays easy on
+               in the left pane. Still too faint: wash 100 → 200 and a
+               thicker edge bar (1.5 → 2), not a solid fill, so it stays easy on
                the eyes. */
-            ? 'bg-brand-100 before:absolute before:inset-y-0 before:left-0 before:w-1.5 before:bg-brand-600 dark:bg-brand-700'
+            ? 'bg-brand-200 before:absolute before:inset-y-0 before:left-0 before:w-2 before:bg-brand-600 dark:bg-brand-700'
             : 'hover:bg-[var(--surface-muted)] dark:hover:bg-slate-800',
         )}
       >
