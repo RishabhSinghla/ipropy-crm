@@ -24,14 +24,13 @@ function adminOnly(ctx: ServiceContext): void {
 
 /**
  * Which module a group is merged into (owner, 3 December 2026: "merge all in Lead or Property").
- * Contacts when the group has any contact, otherwise the one Inventory record, otherwise Associates.
- * Two or more inventories are two houses, not one person, so that group is left for a person: null.
+ * Contacts when the group has any contact, otherwise the richest Inventory record, otherwise Associates.
+ * The owner approved merging groups with two inventories on 3 December 2026.
  */
-export function mergeTargetFor(members: { module: string }[]): string | null {
-  const count = (name: string) => members.filter(m => m.module === name).length;
-  if (count('properties') > 1) return null;
-  if (count('leads') > 0) return 'leads';
-  return count('properties') === 1 ? 'properties' : 'associates';
+export function mergeTargetFor(members: { module: string }[]): string {
+  const has = (name: string) => members.some(m => m.module === name);
+  if (has('leads')) return 'leads';
+  return has('properties') ? 'properties' : 'associates';
 }
 
 /** Connected groups matter: primary/alternate bridges must not run twice. */
@@ -151,7 +150,6 @@ export async function mergeContactGroup(ctx: ServiceContext, group: MergeGroup):
     || group.members.some(r => !contactModules.includes(r.module))) throw new BadRequestError('Invalid contact merge group');
   // Worked out here from the members, never taken from the caller.
   const targetName = mergeTargetFor(group.members);
-  if (!targetName) throw new BadRequestError('This group holds two inventories. Review it by hand.');
   return transaction(async conn => {
     await conn.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', [`contact-merge:${group.key}`]);
     const previous = await conn.queryOne<{ result: Record<string, unknown> }>('SELECT result FROM ipy_record_merge_archive WHERE batch_key=$1', [group.key]);

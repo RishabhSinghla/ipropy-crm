@@ -7,5 +7,5 @@ describe('where a group of duplicates is merged into', () => {
   it('a contact keeps the group', () => expect(mergeTargetFor(of('associates', 'leads'))).toBe('leads'));
   it('the one inventory keeps the group', () => expect(mergeTargetFor(of('associates', 'properties', 'associates'))).toBe('properties'));
   it('associates only stay associates', () => expect(mergeTargetFor(of('associates', 'associates'))).toBe('associates'));
-  it('two inventories are left for a person', () => expect(mergeTargetFor(of('properties', 'properties', 'associates'))).toBeNull());
+  it('two inventories merge into one inventory', () => expect(mergeTargetFor(of('properties', 'properties', 'associates'))).toBe('properties'));
 });
