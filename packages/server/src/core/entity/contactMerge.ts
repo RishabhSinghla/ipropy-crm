@@ -206,6 +206,13 @@ export async function mergeContactGroup(ctx: ServiceContext, group: MergeGroup):
     const survivor = primary
       ? await recordService.updateRecord({ ...ctx, source: 'duplicate-merge' }, target.name, primary.id, values, { conn, skipDuplicateCheck: true, skipWorkflow: true, retainHistoricalFollowup: true })
       : await recordService.createRecord({ ...ctx, source: 'duplicate-merge' }, target.name, values, { conn, skipDuplicateCheck: true, skipWorkflow: true, retainHistoricalFollowup: true });
+    // One comment per market post per record is enforced by a unique index. A loser's comment on a post the
+    // survivor (or another loser) already has keeps its text and loses only that post link; the archive has the original.
+    await conn.query(`UPDATE ipy_comment c SET market_post_id = NULL
+      WHERE c.record_id = ANY($2::uuid[]) AND c.market_post_id IS NOT NULL AND (
+        EXISTS (SELECT 1 FROM ipy_comment s WHERE s.record_id = $1 AND s.market_post_id = c.market_post_id)
+        OR EXISTS (SELECT 1 FROM ipy_comment o WHERE o.record_id = ANY($2::uuid[]) AND o.market_post_id = c.market_post_id AND o.id < c.id))`,
+      [survivor.id, losers]);
     for (const ref of refs) {
       const table = quoteIdent(ref.table_name); const column = quoteIdent(ref.column_name);
       if (ref.table_name === 'ipy_property_storage' || ref.table_name === 'ipy_sla_tracker') {
