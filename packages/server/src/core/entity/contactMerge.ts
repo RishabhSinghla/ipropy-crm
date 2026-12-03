@@ -10,7 +10,7 @@ import { recordService, type ServiceContext } from './recordService.js';
 // This is the owner's contact-consolidation tool, not a second CRUD engine.
 const contactModules = ['leads', 'properties', 'associates'];
 export interface MergeMember { id: string; module: string; updatedAt: string; label: string }
-export interface MergeGroup { key: string; members: MergeMember[] }
+export interface MergeGroup { key: string; members: MergeMember[]; target?: string | null }
 type Loaded = { module: ModuleMeta; record: RecordEnvelope };
 const blank = (v: unknown) => v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length);
 const normalLabel = (label: string) => label.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -20,6 +20,18 @@ const houseField = (m: ModuleMeta) => m.fields.find(f => f.isActive && f.uitype 
 const score = (r: RecordEnvelope) => Object.values(r.values).filter(v => !blank(v)).length;
 function adminOnly(ctx: ServiceContext): void {
   if (!ctx.user.isAdmin) throw new ForbiddenError('Only an administrator can consolidate duplicate contacts');
+}
+
+/**
+ * Which module a group is merged into (owner, 3 December 2026: "merge all in Lead or Property").
+ * Contacts when the group has any contact, otherwise the one Inventory record, otherwise Associates.
+ * Two or more inventories are two houses, not one person, so that group is left for a person: null.
+ */
+export function mergeTargetFor(members: { module: string }[]): string | null {
+  const count = (name: string) => members.filter(m => m.module === name).length;
+  if (count('properties') > 1) return null;
+  if (count('leads') > 0) return 'leads';
+  return count('properties') === 1 ? 'properties' : 'associates';
 }
 
 /** Connected groups matter: primary/alternate bridges must not run twice. */
@@ -68,7 +80,7 @@ export async function previewContactMerge(ctx: ServiceContext): Promise<{ groups
       for (const next of adjacent.get(id)!) if (!seen.has(next)) pending.push(next);
     }
     members.sort((a, b) => a.id.localeCompare(b.id));
-    groups.push({ key: crypto.createHash('sha256').update(JSON.stringify(members)).digest('hex'), members });
+    groups.push({ key: crypto.createHash('sha256').update(JSON.stringify(members)).digest('hex'), members, target: mergeTargetFor(members) });
   }
   return { groups, records: seen.size, review };
 }
@@ -137,6 +149,9 @@ export async function mergeContactGroup(ctx: ServiceContext, group: MergeGroup):
   adminOnly(ctx);
   if (group.members.length < 2 || group.members.length > 100 || new Set(group.members.map(r => r.id)).size !== group.members.length
     || group.members.some(r => !contactModules.includes(r.module))) throw new BadRequestError('Invalid contact merge group');
+  // Worked out here from the members, never taken from the caller.
+  const targetName = mergeTargetFor(group.members);
+  if (!targetName) throw new BadRequestError('This group holds two inventories. Review it by hand.');
   return transaction(async conn => {
     await conn.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', [`contact-merge:${group.key}`]);
     const previous = await conn.queryOne<{ result: Record<string, unknown> }>('SELECT result FROM ipy_record_merge_archive WHERE batch_key=$1', [group.key]);
@@ -170,12 +185,12 @@ export async function mergeContactGroup(ctx: ServiceContext, group: MergeGroup):
       }
     }
     if (connected.size !== loaded.length) throw new BadRequestError('These records do not share a connected duplicate mobile');
-    loaded.sort((a, b) => Number(b.module.name === 'leads') - Number(a.module.name === 'leads') || score(b.record) - score(a.record) || a.record.createdAt.localeCompare(b.record.createdAt));
-    const target = await registry.requireModule('leads');
+    loaded.sort((a, b) => Number(b.module.name === targetName) - Number(a.module.name === targetName) || score(b.record) - score(a.record) || a.record.createdAt.localeCompare(b.record.createdAt));
+    const target = await registry.requireModule(targetName);
     const primary = loaded.find(s => s.module.name === target.name)?.record;
     if (!houseField(target) && loaded.some(s => {
       const f = houseField(s.module); return f && !blank(s.record.values[f.name]);
-    })) throw new BadRequestError('Add a House No. field in Leads before merging records that have house numbers');
+    })) throw new BadRequestError(`Add a House No. field in ${target.label} before merging records that have house numbers`);
     const values = mergedValues(target, loaded, primary);
     const refs = await references(conn);
     const related: Record<string, unknown[]> = {};
@@ -212,11 +227,11 @@ export async function mergeContactGroup(ctx: ServiceContext, group: MergeGroup):
         await conn.query(`UPDATE ${table} SET ${column}=$1 WHERE ${column}=ANY($2::uuid[])`, [survivor.id, losers]);
       }
     }
-    await conn.query("UPDATE ipy_call SET record_module='leads' WHERE record_id=$1", [survivor.id]);
-    await conn.query("UPDATE ipy_conversation SET record_module='leads' WHERE record_id=$1", [survivor.id]);
+    await conn.query('UPDATE ipy_call SET record_module=$2 WHERE record_id=$1', [survivor.id, targetName]);
+    await conn.query('UPDATE ipy_conversation SET record_module=$2 WHERE record_id=$1', [survivor.id, targetName]);
     // Existing tag colours and ids stay the same; restricted source tags must
     // also be offered in Leads after their links have been preserved there.
-    await conn.query(`UPDATE ipy_tag SET modules=array_append(modules,'leads') WHERE cardinality(modules)>0 AND NOT modules @> ARRAY['leads'] AND id IN(SELECT tag_id FROM ipy_tag_link WHERE record_id=$1)`, [survivor.id]);
+    await conn.query(`UPDATE ipy_tag SET modules=array_append(modules,$2) WHERE cardinality(modules)>0 AND NOT modules @> ARRAY[$2]::text[] AND id IN(SELECT tag_id FROM ipy_tag_link WHERE record_id=$1)`, [survivor.id, targetName]);
     await conn.query(`INSERT INTO ipy_audit(record_id,module_name,user_id,action,changes,source,created_at)
       SELECT $1::uuid,module_name,user_id,action,changes,source,created_at FROM ipy_audit WHERE record_id=ANY($2::uuid[])`, [survivor.id, losers]);
     // Relationship rows are never discarded to get past a uniqueness error.
@@ -226,13 +241,13 @@ export async function mergeContactGroup(ctx: ServiceContext, group: MergeGroup):
     const result = { id: survivor.id, label: survivor.label, archived: losers.length, houseNumbers: houseField(target) ? survivor.values[houseField(target)!.name] : null };
     const afterTags = (await conn.query('SELECT * FROM ipy_tag WHERE id IN(SELECT tag_id FROM ipy_tag_link WHERE record_id=$1)', [survivor.id])).rows;
     await conn.query('UPDATE ipy_record_merge_archive SET survivor_id=$2,result=$3 WHERE batch_key=$1', [group.key, survivor.id, JSON.stringify({ ...result, after: { record: survivor, tags: afterTags } })]);
-    await conn.query(`INSERT INTO ipy_audit(record_id,module_name,user_id,action,changes,source) VALUES($1,'leads',$2,'merge',$3,'duplicate-merge')`,
-      [survivor.id, ctx.user.id, JSON.stringify([{ field: 'merged_contacts', label: 'Merged duplicate contacts', from: loaded.map(s => `${s.module.label}: ${s.record.label} (${s.record.recordNumber ?? s.record.id})`).join('; '), to: survivor.label }, { field: 'merge_archive', label: 'Before/after archive', from: group.key, to: result }, { field: houseField(target)?.name ?? 'house_numbers', label: 'House numbers retained', from: primary?.values[houseField(target)?.name ?? ''] ?? null, to: result.houseNumbers }])]);
+    await conn.query(`INSERT INTO ipy_audit(record_id,module_name,user_id,action,changes,source) VALUES($1,$4,$2,'merge',$3,'duplicate-merge')`,
+      [survivor.id, ctx.user.id, JSON.stringify([{ field: 'merged_contacts', label: 'Merged duplicate contacts', from: loaded.map(s => `${s.module.label}: ${s.record.label} (${s.record.recordNumber ?? s.record.id})`).join('; '), to: survivor.label }, { field: 'merge_archive', label: 'Before/after archive', from: group.key, to: result }, { field: houseField(target)?.name ?? 'house_numbers', label: 'House numbers retained', from: primary?.values[houseField(target)?.name ?? ''] ?? null, to: result.houseNumbers }]), targetName]);
     const escape = (v: string) => v.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
     // Do not dump field-permission-protected custom values into a comment.
     // Full before/after snapshots are accessible only to signed-in admins.
     const details = loaded.map(s => `<p>${escape(s.module.label)} — ${escape(s.record.label)} (${escape(s.record.recordNumber ?? s.record.id)})</p>`).join('');
-    await conn.query('INSERT INTO ipy_comment(record_id,user_id,body) VALUES($1,$2,$3)', [survivor.id, ctx.user.id, `<p>Duplicate contacts merged into this Lead by an administrator. Existing house numbers were kept and any different ones added. Full original values and before/after history are retained in the administrator-only CRM merge archive: ${group.key}.</p>${details}`]);
+    await conn.query('INSERT INTO ipy_comment(record_id,user_id,body) VALUES($1,$2,$3)', [survivor.id, ctx.user.id, `<p>Duplicate contacts merged into this record by an administrator. Existing house numbers were kept and any different ones added. Full original values and before/after history are retained in the administrator-only CRM merge archive: ${group.key}.</p>${details}`]);
     return result;
   });
 }

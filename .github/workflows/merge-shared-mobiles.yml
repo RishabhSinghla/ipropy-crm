@@ -1,0 +1,30 @@
+# Merges the records that share a mobile number, through the CRM's own audited merge. Counts only in the log.
+name: Merge shared mobiles
+on:
+  workflow_dispatch:
+    inputs:
+      merge:
+        description: 'look, one (merge the first group only) or apply (merge all)'
+        default: 'look'
+permissions:
+  contents: read
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run build -w @ipropy/shared
+      - run: npm run build -w @ipropy/mcp
+      - env:
+          DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+          MERGE: ${{ inputs.merge == 'look' && 'look' || 'apply' }}
+          MERGE_LIMIT: ${{ inputs.merge == 'one' && '1' || '' }}
+        run: |
+          cd packages/server
+          npx tsx src/scripts/mergeSharedMobiles.ts
