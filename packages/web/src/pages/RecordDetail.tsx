@@ -453,7 +453,7 @@ function FullRecordPage(): JSX.Element {
                       keep working, and they are still listed and revocable on
                       the record.
                     */}
-                    {['leads', 'properties', 'associates'].includes(moduleName ?? '') && record.can?.edit && record.can?.delete && <>
+                    {['leads', 'properties', 'associates'].includes(moduleName ?? '') && record.can?.move && <>
                       {moduleName !== 'leads' && <DropdownItem icon={<ArrowRightLeft className="h-3.5 w-3.5" />} onClick={() => { close(); setMoveTarget('leads'); }}>Move to Leads</DropdownItem>}
                       {moduleName !== 'properties' && <DropdownItem icon={<ArrowRightLeft className="h-3.5 w-3.5" />} onClick={() => { close(); setMoveTarget('properties'); }}>Move to Inventories</DropdownItem>}
                       {moduleName !== 'associates' && <DropdownItem icon={<ArrowRightLeft className="h-3.5 w-3.5" />} onClick={() => { close(); setMoveTarget('associates'); }}>Move to Associates</DropdownItem>}

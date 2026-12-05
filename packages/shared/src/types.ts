@@ -33,6 +33,8 @@ export interface RecordPermissions {
   edit: boolean;
   delete: boolean;
   share: boolean;
+  /** Edit access plus the move capability. Deliberately independent of delete. */
+  move?: boolean;
 }
 
 export interface ListQuery {

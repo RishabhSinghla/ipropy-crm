@@ -11,7 +11,7 @@ import { BadRequestError, ForbiddenError, NotFoundError } from '../../utils/erro
 import { registry } from '../../core/metadata/registry.js';
 import { recordService, prepareList } from '../../core/entity/recordService.js';
 import {
-  assertCapability, assertModuleAccess, canAccessRecord, getFieldPermissions,
+  assertCapability, assertModuleAccess, canAccessRecord, getFieldPermissions, hasCapability,
   getModulePermission,
 } from '../../core/permissions/index.js';
 import { buildTimeline } from '../../core/entity/timeline.js';
@@ -434,11 +434,13 @@ recordsRouter.get('/:module/:id', asyncHandler(async (req, res) => {
   const record = await recordService.getRecord(scope, module, id);
 
   // Attach what this user may do, so the UI can hide impossible actions.
-  const [canEdit, canDelete] = await Promise.all([
+  const [canEdit, canDelete, mayMove] = await Promise.all([
     canAccessRecord(scope, module, id, 'edit'),
     canAccessRecord(scope, module, id, 'delete'),
+    hasCapability(user, 'records.move_between_modules'),
   ]);
-  record.can = { view: true, edit: canEdit, delete: canDelete, share: canEdit };
+  // Mirrors moveRecord: the capability plus edit on this record, never delete.
+  record.can = { view: true, edit: canEdit, delete: canDelete, share: canEdit, move: canEdit && mayMove };
 
   // Track recently-viewed for the global switcher.
   await db.query(

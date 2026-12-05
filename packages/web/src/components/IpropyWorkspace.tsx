@@ -1144,7 +1144,7 @@ export function IpropyWorkspace({
                   Send to a buyer
                 </DropdownItem>
               )}
-              {canEdit && onDelete && ['leads', 'properties', 'associates'].includes(module.name) && (
+              {active?.can?.move && ['leads', 'properties', 'associates'].includes(module.name) && (
                 <>
                   {module.name !== 'leads' && <DropdownItem icon={<ArrowRightLeft className="h-3.5 w-3.5" />} onClick={() => { close(); setMoveTarget('leads'); }}>Move to Leads</DropdownItem>}
                   {module.name !== 'properties' && <DropdownItem icon={<ArrowRightLeft className="h-3.5 w-3.5" />} onClick={() => { close(); setMoveTarget('properties'); }}>Move to Inventories</DropdownItem>}
