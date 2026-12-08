@@ -133,9 +133,16 @@ miscRouter.post('/access-requests/:id/:decision', asyncHandler(async (req, res) 
       than quietly doing nothing.
     */
     const module = await registry.requireModule(moduleName);
-    const owner = module.fields.find((field) => field.uitype === 'owner' && field.isActive);
-    if (!owner) throw new BadRequestError(`${module.label} records are not assigned to anybody`);
-    await recordService.updateRecord(scope, moduleName, recordId, { [owner.name]: userId });
+    const owner = module.fields.find((field) => field.isActive
+      && (field.uitype === 'owner' || field.name === 'owner_id' || field.columnName === 'owner_id'));
+    if (owner) {
+      await recordService.updateRecord(scope, moduleName, recordId, { [owner.name]: userId });
+      return;
+    }
+    // Associates carries no owner field of its own, and the record's owner lives on `ipy_record`
+    // anyway, so handing it over does not need one. "Not assigned to anybody" refused every grant.
+    const moved = await recordService.transferOwnership(scope, moduleName, [recordId], userId);
+    if (!moved) throw new BadRequestError('Could not hand this record over');
   }));
 }));
 
