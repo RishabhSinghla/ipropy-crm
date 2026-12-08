@@ -70,6 +70,15 @@ describe('a grouped bar (a second field splits each bar)', () => {
   });
 });
 
+describe('a grouped bar split by a person', () => {
+  it('names the agents, not their ids', async () => {
+    const grouped = await runWidget(await adminContext(), 'grouped_bar', { ...base, groupBy: 'full_name', splitBy: 'owner_id' });
+    const labels = (grouped.stacked ?? []).flatMap((bar) => bar.segments.map((segment) => segment.label));
+    expect(labels.length).toBeGreaterThan(0);
+    for (const label of labels) expect(label).not.toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-/);
+  });
+});
+
 describe('who a chart counts', () => {
   it('an agent\'s chart covers the records they own, no more', async () => {
     const owner = await contextFor(SEEDED.executiveB);

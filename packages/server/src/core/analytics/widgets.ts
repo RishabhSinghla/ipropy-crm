@@ -626,8 +626,9 @@ async function runStacked(ctx: ScopeContext, config: WidgetConfig, conn: Tx, typ
   );
 
   const groupLabels = await resolveGroupLabels(conn, groupField, [...new Set(res.rows.map((r) => r.gkey))]);
-  const stackOptions = stackField.field?.options ?? [];
-  const stackLabel = new Map(stackOptions.map((o) => [o.value, o]));
+  // The second field's values get names the same way the first one's do — people, dropdown labels, referenced
+  // records — or a split by "Assigned To" prints user ids instead of agents.
+  const stackLabel = await resolveGroupLabels(conn, stackField, [...new Set(res.rows.map((r) => r.skey))]);
 
   const byGroup = new Map<string, { key: string; label: string; segments: { key: string; label: string; value: number; color?: string | null }[] }>();
   for (const row of res.rows) {
