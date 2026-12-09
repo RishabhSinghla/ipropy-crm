@@ -50,9 +50,8 @@ export function CallLogFilter({
 
   return (
     <Dropdown align="right" className="w-72" trigger={(
-      <button type="button" className={ribbonChip('calllog', active, 'h-6 px-2 text-[10px]')} aria-label="Call Log filter" aria-pressed={active} data-testid="call-log-filter">
-        <PhoneCall className="h-3 w-3" aria-hidden="true" />
-        <span className="max-w-24 truncate">{selectedText}</span>
+      <button type="button" className={ribbonChip('calllog', active, 'h-6 px-2 text-[10px]')} aria-label="Call Log filter" title={active ? `Call Log — ${selectedText}` : 'Call Log'} aria-pressed={active} data-testid="call-log-filter">
+        <PhoneCall className="h-3.5 w-3.5" aria-hidden="true" />
       </button>
     )}>
       {(close) => (

@@ -11,7 +11,7 @@ import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/rea
 import { isLostReasonField, type CustomView, type FieldMeta, type FilterGroup, type ListQuery, type RecordEnvelope } from '@ipropy/shared';
 import {
   ArrowLeftRight, FileUp, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ChevronsLeft, ChevronsRight, Compass, Download, Filter,
-  Bot, PhoneCall, Users,
+  Bot, PhoneCall, UserPlus, Users,
   Pencil, PhoneForwarded, Plus, RefreshCw, Save, Search, Settings2, Sparkles, Tag, Trash2, Upload, X,
 } from 'lucide-react';
 import { ApiError, api } from '../lib/api';
@@ -942,6 +942,7 @@ export default function ListView(): JSX.Element {
       buttonClass={(on) => ribbonChip('new', on, 'h-6 px-2 text-[10px]')}
       countClass={(on) => ribbonCount(on)}
       testId="new-records-chip"
+      icon={<UserPlus className="h-3.5 w-3.5" aria-hidden="true" />}
     />
   );
   const taskControl = taskQueuesEnabled ? (

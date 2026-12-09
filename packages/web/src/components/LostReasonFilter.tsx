@@ -1,6 +1,6 @@
 import type { JSX } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Check } from 'lucide-react';
+import { Check, UserX } from 'lucide-react';
 import type { FilterGroup } from '@ipropy/shared';
 import { api } from '../lib/api';
 import { cn } from '../lib/utils';
@@ -37,8 +37,8 @@ export function LostReasonFilter({
 
   return (
     <Dropdown align="right" className="w-72" trigger={(
-      <button type="button" className={ribbonChip('lost', Boolean(picked), 'h-6 px-2 text-[10px]')} aria-label="Lost reason filter" aria-pressed={Boolean(picked)} data-testid="lost-reason-filter">
-        <span className="max-w-32 truncate">{picked ? label(picked) : 'Lost reason'}</span>
+      <button type="button" className={ribbonChip('lost', Boolean(picked), 'h-6 px-2 text-[10px]')} aria-label="Lost reason filter" title={picked ? `Lost reason — ${label(picked)}` : 'Lost reason'} aria-pressed={Boolean(picked)} data-testid="lost-reason-filter">
+        <UserX className="h-3.5 w-3.5" aria-hidden="true" />
       </button>
     )}>
       {(close) => (

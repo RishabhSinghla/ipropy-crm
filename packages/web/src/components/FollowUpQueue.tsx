@@ -1,7 +1,7 @@
 import { type JSX } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronDown, Clock3, Sparkles } from 'lucide-react';
+import { Clock3, Sparkles } from 'lucide-react';
 import type { FieldMeta, FilterGroup, ListQuery } from '@ipropy/shared';
 import { api } from '../lib/api';
 import { filterIcon } from '../lib/toolbarButton';
@@ -129,7 +129,8 @@ export function FollowUpQueue({
         trigger={
           <button
             type="button"
-            title="The follow-ups waiting on you"
+            title="Task — the follow-ups waiting on you"
+            aria-label="Task"
             /* One shape for every filter button on this row — see
                `lib/toolbarButton.ts`. Two idioms for "this one is on" is the
                toolbar reading as two toolbars. */
@@ -143,9 +144,9 @@ export function FollowUpQueue({
                 'All Leads/Inventory, Followup, Tag Name (hot)' in the record
                 left pane"* (3 October 2026), reversing the icons-only row of
                 1 October. */}
-            <Clock3 aria-hidden="true" className={filterIcon('task', Boolean(active))} />
-            <span>Task</span>
-            <ChevronDown aria-hidden="true" className="h-3 w-3 opacity-60" />
+            {/* Icon only (owner, 9 December 2026), the third answer on this: icons on 1 October, the
+                word back on 3 October, icons again now. The name lives in the tooltip and the label. */}
+            <Clock3 aria-hidden="true" className="h-3.5 w-3.5" />
           </button>
         }
       >

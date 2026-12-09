@@ -35,12 +35,13 @@ for (const module of MODULES) {
   });
 
   // 6 — *"Show the name of all icons … in the record left pane"*
-  test(`${module}: the queue buttons say what they are`, async ({ page }) => {
+  test(`${module}: the queue buttons are named, as icons`, async ({ page }) => {
     await openList(page, module);
     // The list picker button is gone (#154); the buttons that remain still carry words.
     const tools = page.locator('body');
     const task = tools.getByRole('button', { name: 'Task' });
-    if (await task.count()) await expect(task).toContainText('Task');
+    // Icon only since 9 December 2026: the word is its name and tooltip, not its text.
+    if (await task.count()) await expect(task.first()).toHaveAttribute('title', /Task/);
   });
 
   // 3 — *"the duplicate House No. are still … Please Check and Remove one"*

@@ -58,7 +58,7 @@ test('the toolbar is Task and Call Log, and no Status button sits on the queue',
     gone (#154, #158). Task and Call Log sit in the ribbon above the panes and
     the stage chips are the ribbon itself.
   */
-  await expect(page.getByRole('button', { name: 'Task' }).first()).toContainText('Task');
+  await expect(page.getByRole('button', { name: 'Task' }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: /Call Log/ }).first()).toBeVisible();
 
   // His own words for them, wherever they are drawn: never "Lead Status" here

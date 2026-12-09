@@ -1,4 +1,4 @@
-import type { JSX } from 'react';
+import type { JSX, ReactNode } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { Dropdown } from './ui';
@@ -10,7 +10,7 @@ import { Dropdown } from './ui';
  * one to narrow the list, pick it again or "Show all" to undo.
  */
 export function ChoiceChip<T extends string>({
-  label, title, choices, active, count, choiceCounts, busy, onPick, buttonClass, countClass, testId,
+  label, title, choices, active, count, choiceCounts, busy, onPick, buttonClass, countClass, testId, icon,
 }: {
   label: string;
   title: string;
@@ -25,6 +25,8 @@ export function ChoiceChip<T extends string>({
   buttonClass: (on: boolean) => string;
   countClass: (on: boolean) => string;
   testId?: string;
+  /** When given, the chip is this icon alone; the words move to its tooltip and its accessible name. */
+  icon?: ReactNode;
 }): JSX.Element {
   const on = active !== null;
   const chosenLabel = choices.find((choice) => choice.key === active)?.label;
@@ -33,9 +35,21 @@ export function ChoiceChip<T extends string>({
       align="left"
       className="w-44"
       trigger={(
-        <button type="button" className={buttonClass(on)} aria-pressed={on} aria-busy={busy} title={title} data-testid={testId}>
-          <span>{chosenLabel ? `${label}: ${chosenLabel}` : label}</span>
-          <ChevronDown className="h-3 w-3 opacity-60" aria-hidden="true" />
+        <button
+          type="button"
+          className={buttonClass(on)}
+          aria-pressed={on}
+          aria-busy={busy}
+          aria-label={icon ? (chosenLabel ? `${label}: ${chosenLabel}` : label) : undefined}
+          title={icon && chosenLabel ? `${title} — ${chosenLabel}` : title}
+          data-testid={testId}
+        >
+          {icon ?? (
+            <>
+              <span>{chosenLabel ? `${label}: ${chosenLabel}` : label}</span>
+              <ChevronDown className="h-3 w-3 opacity-60" aria-hidden="true" />
+            </>
+          )}
         </button>
       )}
     >
