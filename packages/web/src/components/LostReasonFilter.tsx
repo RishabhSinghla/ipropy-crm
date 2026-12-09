@@ -4,7 +4,7 @@ import { Check, UserX } from 'lucide-react';
 import type { FilterGroup } from '@ipropy/shared';
 import { api } from '../lib/api';
 import { cn } from '../lib/utils';
-import { ribbonChip } from '../lib/ribbonChipShades';
+import { ribbonIcon } from '../lib/ribbonChipShades';
 import { Dropdown } from './ui';
 
 /**
@@ -37,8 +37,8 @@ export function LostReasonFilter({
 
   return (
     <Dropdown align="right" className="w-72" trigger={(
-      <button type="button" className={ribbonChip('lost', Boolean(picked), 'h-6 px-2 text-[10px]')} aria-label="Lost reason filter" title={picked ? `Lost reason — ${label(picked)}` : 'Lost reason'} aria-pressed={Boolean(picked)} data-testid="lost-reason-filter">
-        <UserX className="h-3.5 w-3.5" aria-hidden="true" />
+      <button type="button" className={ribbonIcon('lost', Boolean(picked))} aria-label="Lost reason filter" title={picked ? `Lost reason — ${label(picked)}` : 'Lost reason'} aria-pressed={Boolean(picked)} data-testid="lost-reason-filter">
+        <UserX className="h-4 w-4" aria-hidden="true" />
       </button>
     )}>
       {(close) => (

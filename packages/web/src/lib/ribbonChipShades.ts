@@ -51,3 +51,28 @@ export function ribbonCount(on: boolean): string {
   if (!DARK_RIBBON_CHIP_SHADES) return toolbarCount(on);
   return 'rounded-full bg-white px-1.5 py-px text-[10px] font-semibold tabular-nums text-slate-900';
 }
+
+// The four icon-only chips on the right of the ribbon (owner, 9 December 2026: "only icon in multicolour, no
+// background, chip or button"). Just a coloured icon; when its filter is on it goes a shade darker and gets an
+// underline, so "on" never depends on a background.
+const ICON_REST: Partial<Record<RibbonChipKind, string>> = {
+  new: 'text-indigo-600 hover:text-indigo-800',
+  task: 'text-emerald-600 hover:text-emerald-800',
+  calllog: 'text-sky-600 hover:text-sky-800',
+  lost: 'text-rose-600 hover:text-rose-800',
+};
+const ICON_ON: Partial<Record<RibbonChipKind, string>> = {
+  new: 'text-indigo-800 border-indigo-800',
+  task: 'text-emerald-800 border-emerald-800',
+  calllog: 'text-sky-800 border-sky-800',
+  lost: 'text-rose-800 border-rose-800',
+};
+
+export function ribbonIcon(kind: RibbonChipKind, on: boolean, extra?: string): string {
+  return cn(
+    'inline-flex h-6 w-6 shrink-0 items-center justify-center border-b-2 bg-transparent p-0 transition-colors',
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-1 rounded-sm',
+    on ? ICON_ON[kind] : cn('border-transparent', ICON_REST[kind]),
+    extra,
+  );
+}

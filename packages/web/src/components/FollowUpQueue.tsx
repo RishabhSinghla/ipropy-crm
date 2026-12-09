@@ -5,7 +5,7 @@ import { Clock3, Sparkles } from 'lucide-react';
 import type { FieldMeta, FilterGroup, ListQuery } from '@ipropy/shared';
 import { api } from '../lib/api';
 import { filterIcon } from '../lib/toolbarButton';
-import { ribbonChip } from '../lib/ribbonChipShades';
+import { ribbonIcon } from '../lib/ribbonChipShades';
 import { cn } from '../lib/utils';
 import { Dropdown } from './ui';
 import { AgentPicker } from './AgentPicker';
@@ -134,7 +134,7 @@ export function FollowUpQueue({
             /* One shape for every filter button on this row — see
                `lib/toolbarButton.ts`. Two idioms for "this one is on" is the
                toolbar reading as two toolbars. */
-            className={ribbonChip('task', Boolean(active))}
+            className={ribbonIcon('task', Boolean(active))}
           >
             {/* *"'Follow-ups' to Task"* — the owner's word for it, 28
                 September 2026. The field is still whatever the module calls
@@ -146,7 +146,7 @@ export function FollowUpQueue({
                 1 October. */}
             {/* Icon only (owner, 9 December 2026), the third answer on this: icons on 1 October, the
                 word back on 3 October, icons again now. The name lives in the tooltip and the label. */}
-            <Clock3 aria-hidden="true" className="h-3.5 w-3.5" />
+            <Clock3 aria-hidden="true" className="h-4 w-4" />
           </button>
         }
       >
