@@ -41,6 +41,8 @@ import { ListPicker } from '../components/ListPicker';
 import { IpropyWorkspace } from '../components/IpropyWorkspace';
 import { CallLogFilter } from '../components/CallLogFilter';
 import { LostReasonFilter } from '../components/LostReasonFilter';
+import { ContactTypeFilter } from '../components/ContactTypeFilter';
+import { queueCardFields } from '../lib/queueCard';
 import { callQueueUrl } from '../lib/callQueueUrl';
 import { useProgressiveDialer } from '../lib/progressiveDialer';
 import { NO_SORT_BY } from '../lib/listSort';
@@ -77,6 +79,7 @@ export default function ListView(): JSX.Element {
   const [taskQueue, setTaskQueue] = useState<TaskQueue | null>(null);
   const [stagePick, setStagePick] = useState<string[]>([]);
   const [lostPick, setLostPick] = useState<string | null>(null);
+  const [typePick, setTypePick] = useState<string[]>([]);
   const [agentPick, setAgentPick] = useState<string | null>(null);
   const [tagPick, setTagPick] = useState<string | null>(null);
   const [dispositionPick, setDispositionPick] = useState<DispositionPick>(NO_DISPOSITION_PICK);
@@ -448,6 +451,7 @@ export default function ListView(): JSX.Element {
   // Older Inventory workspaces store the same business field as
   // `next_follow_up` in JSON — `followUpFieldOf` knows both.
   const taskField = meta ? followUpFieldOf(meta.fields) : undefined;
+  const typeField = meta ? queueCardFields(meta.fields).type : undefined;
   const lostReasonField = meta?.fields.find((field) => field.isActive && field.displayType !== 'hidden' && isLostReasonField(field));
   /*
     The field decides, never a list of module names.
@@ -480,6 +484,7 @@ export default function ListView(): JSX.Element {
         ? [{ field: stageField.name, operator: 'in' as const, value: stagePick }]
         : []),
       ...(lostPick && lostReasonField ? [{ field: lostReasonField.name, operator: 'in' as const, value: [lostPick] }] : []),
+      ...(typePick.length && typeField ? [{ field: typeField.name, operator: 'in' as const, value: typePick }] : []),
       ...(agentPick && ownerField
         ? [{ field: ownerField.name, operator: 'equals' as const, value: agentPick }]
         : []),
@@ -494,7 +499,7 @@ export default function ListView(): JSX.Element {
     ];
     if (!extra.length) return filter;
     return { logic: 'AND', conditions: [...(filter.logic === 'OR' && filter.conditions.length ? [filter] : filter.conditions), ...extra] };
-  }, [filter, taskFilters, taskQueue, stagePick, stageField?.name, agentPick, ownerField?.name, tagPick, dispositionPick, lostPick, lostReasonField?.name]);
+  }, [filter, taskFilters, taskQueue, stagePick, stageField?.name, agentPick, ownerField?.name, tagPick, dispositionPick, lostPick, lostReasonField?.name, typePick, typeField?.name]);
 
 
   /*
@@ -839,6 +844,7 @@ export default function ListView(): JSX.Element {
       ...(stagePick.length && stageField ? [{ field: stageField.name, operator: 'in' as const, value: stagePick }] : []),
       ...(tagPick ? [{ field: 'record_tags', operator: 'has_any' as const, value: [tagPick] }] : []),
       ...(lostPick && lostReasonField ? [{ field: lostReasonField.name, operator: 'in' as const, value: [lostPick] }] : []),
+      ...(typePick.length && typeField ? [{ field: typeField.name, operator: 'in' as const, value: typePick }] : []),
     ],
   };
   const { data: agentFacet } = useQuery({
@@ -1001,8 +1007,29 @@ export default function ListView(): JSX.Element {
       ...(stagePick.length && stageField ? [{ field: stageField.name, operator: 'in' as const, value: stagePick }] : []),
       ...(agentPick && ownerField ? [{ field: ownerField.name, operator: 'equals' as const, value: agentPick }] : []),
       ...(tagPick ? [{ field: 'record_tags', operator: 'has_any' as const, value: [tagPick] }] : []),
+      ...(typePick.length && typeField ? [{ field: typeField.name, operator: 'in' as const, value: typePick }] : []),
     ],
   };
+  // The contact-type counts leave their own choice out, or ticking one type would zero the others.
+  const typeCountFilter: FilterGroup = {
+    logic: 'AND',
+    conditions: [
+      ...callLogBaseFilter.conditions.filter((condition) => !('field' in condition && typeField && condition.field === typeField.name)),
+      ...(lostPick && lostReasonField ? [{ field: lostReasonField.name, operator: 'in' as const, value: [lostPick] }] : []),
+    ],
+  };
+  const contactTypeControl = meta && typeField ? (
+    <ContactTypeFilter
+      module={meta.name}
+      fieldName={typeField.name}
+      options={typeField.options ?? []}
+      view={activeView?.id}
+      search={search || undefined}
+      filter={countConditions(typeCountFilter) ? canonicalFilter(typeCountFilter) : undefined}
+      picked={typePick}
+      onPick={(values) => { setTypePick(values); setPage(1); }}
+    />
+  ) : null;
   const callLogFilterWithLost: FilterGroup = lostPick && lostReasonField
     ? { logic: 'AND', conditions: [...callLogBaseFilter.conditions, { field: lostReasonField.name, operator: 'in' as const, value: [lostPick] }] }
     : callLogBaseFilter;
@@ -1185,6 +1212,7 @@ export default function ListView(): JSX.Element {
             <div className="flex min-w-0 flex-1 items-center gap-2">
             {listControl}
             {ribbonAgentControl}
+            {contactTypeControl}
             <div className="flex min-w-0 items-center gap-0 overflow-x-auto" role="group" aria-label="Filter by stage options">
             <button
               type="button"
@@ -1378,7 +1406,7 @@ export default function ListView(): JSX.Element {
             key={meta.name}
             module={meta}
             rows={rows}
-            emptyAction={<button className="btn-secondary btn-sm" onClick={() => { setAgentPick(null); setStagePick([]); setTaskQueue(null); setTagPick(null); setDispositionPick(NO_DISPOSITION_PICK); setFilter(EMPTY_FILTER); setSearchInput(''); setSearch(''); setPage(1); }}>Clear search and filters</button>}
+            emptyAction={<button className="btn-secondary btn-sm" onClick={() => { setAgentPick(null); setTypePick([]); setStagePick([]); setTaskQueue(null); setTagPick(null); setDispositionPick(NO_DISPOSITION_PICK); setFilter(EMPTY_FILTER); setSearchInput(''); setSearch(''); setPage(1); }}>Clear search and filters</button>}
             // `?open=` — a record named in the address, from global search, a
             // chat, or Save & Next. It may not be on this page at all.
             openId={searchParams.get('open')}
