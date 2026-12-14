@@ -291,7 +291,7 @@ const preferencesSchema = z.object({
   locale: z.string().optional(),
   currency: z.string().length(3).optional(),
   theme: z.enum(['light', 'dark', 'system']).optional(),
-  defaultDashboardId: z.string().uuid().nullable().optional(),
+  defaultDashboardId: z.guid().nullable().optional(),
 });
 
 authRouter.patch('/me', requireAuth, asyncHandler(async (req, res) => {

@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { partialUpdate } from '../../utils/partialUpdate.js';
 import { isLostReasonField, type FieldMeta, type WidgetConfig, type WidgetType } from '@ipropy/shared';
 import { db, transaction, type Tx } from '../../db/pool.js';
 import { asyncHandler } from '../../middleware/errorHandler.js';
@@ -42,7 +43,7 @@ const roiQuery = z.object({
   to: z.coerce.date(),
   windowDays: z.coerce.number().int().refine((n) => [3, 7, 14].includes(n)).default(7),
   source: z.string().max(80).optional(),
-  agentId: z.string().uuid().optional(),
+  agentId: z.guid().optional(),
 });
 
 dashboardsRouter.get('/roi', asyncHandler(async (req, res) => {
@@ -155,7 +156,7 @@ dashboardsRouter.post('/preview', asyncHandler(async (req, res) => {
   const scope = getScope(req);
   const { type, config } = z.object({
     type: z.string(),
-    config: z.record(z.unknown()),
+    config: z.record(z.string(), z.unknown()),
   }).parse(req.body);
   res.json(await runWidget(scope, type, config as WidgetConfig));
 }));
@@ -210,7 +211,7 @@ async function assertCanEdit(dashboardId: string, userId: string, isAdmin: boole
 dashboardsRouter.patch('/:id', asyncHandler(async (req, res) => {
   const user = getUser(req);
   await assertCanEdit(req.params.id, user.id, user.isAdmin);
-  const input = dashboardSchema.partial().parse(req.body);
+  const input = partialUpdate(dashboardSchema).parse(req.body);
 
   await transaction(async (tx) => {
     const sets: string[] = [];
@@ -275,7 +276,7 @@ const widgetSchema = z.object({
   y: z.number().int().min(0).default(0),
   w: z.number().int().min(1).max(12).default(4),
   h: z.number().int().min(1).max(20).default(4),
-  config: z.record(z.unknown()).default({}),
+  config: z.record(z.string(), z.unknown()).default({}),
 });
 
 dashboardsRouter.post('/:id/widgets', asyncHandler(async (req, res) => {
@@ -294,7 +295,7 @@ dashboardsRouter.post('/:id/widgets', asyncHandler(async (req, res) => {
 dashboardsRouter.patch('/:id/widgets/:widgetId', asyncHandler(async (req, res) => {
   const user = getUser(req);
   await assertCanEdit(req.params.id, user.id, user.isAdmin);
-  const input = widgetSchema.partial().parse(req.body);
+  const input = partialUpdate(widgetSchema).parse(req.body);
 
   const sets: string[] = [];
   const params: unknown[] = [req.params.widgetId, req.params.id];
@@ -316,7 +317,7 @@ dashboardsRouter.post('/:id/layout', asyncHandler(async (req, res) => {
   await assertCanEdit(req.params.id, user.id, user.isAdmin);
   const { widgets } = z.object({
     widgets: z.array(z.object({
-      id: z.string().uuid(),
+      id: z.guid(),
       x: z.number().int().min(0),
       y: z.number().int().min(0),
       w: z.number().int().min(1).max(12),

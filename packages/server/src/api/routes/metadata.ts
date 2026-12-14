@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { invalidatePublicFields } from './public.js';
 import { invalidatePayloadColumns } from '../../core/entity/payloadColumns.js';
 import { z } from 'zod';
+import { partialUpdate } from '../../utils/partialUpdate.js';
 import { UITYPE_LIST, UITYPES } from '@ipropy/shared';
 import { db, transaction, type Tx } from '../../db/pool.js';
 import { logger } from '../../utils/logger.js';
@@ -270,7 +271,7 @@ metadataRouter.put('/masters/units/:kind', asyncHandler(async (req, res) => {
   await assertCapability(user, 'admin.fields');
   const kind = z.enum(['area', 'budget_demand']).parse(req.params.kind);
   const units = z.array(z.object({
-    id: z.string().uuid().optional(),
+    id: z.guid().optional(),
     value: z.string().regex(/^[a-z][a-z0-9_]{1,40}$/),
     label: z.string().min(1).max(80),
     factorSqft: z.number().positive().nullable().optional(),
@@ -427,7 +428,7 @@ metadataRouter.post('/modules', asyncHandler(async (req, res) => {
 metadataRouter.patch('/modules/:name', asyncHandler(async (req, res) => {
   await assertCapability(getUser(req), 'admin.modules');
   const module = await registry.requireModule(req.params.name);
-  const input = moduleSchema.partial().omit({ name: true }).parse(req.body);
+  const input = partialUpdate(moduleSchema).omit({ name: true }).parse(req.body);
 
   const map: Record<string, string> = {
     label: 'label', singularLabel: 'singular_label', icon: 'icon', color: 'color',
@@ -513,7 +514,7 @@ metadataRouter.post('/modules/:name/blocks', asyncHandler(async (req, res) => {
 
 metadataRouter.patch('/blocks/:id', asyncHandler(async (req, res) => {
   await assertCapability(getUser(req), 'admin.fields');
-  const input = blockSchema.partial().parse(req.body);
+  const input = partialUpdate(blockSchema).parse(req.body);
   const map: Record<string, string> = { label: 'label', sequence: 'sequence', columns: 'columns', isCollapsed: 'is_collapsed' };
   const sets: string[] = [];
   const params: unknown[] = [req.params.id];
@@ -607,7 +608,7 @@ const fieldSchema = z.object({
   name: z.string().regex(/^[a-z][a-z0-9_]{1,50}$/, 'Use lower case letters, numbers and underscores'),
   label: z.string().min(1),
   uitype: z.string(),
-  blockId: z.string().uuid().optional(),
+  blockId: z.guid().optional(),
   sequence: z.number().int().optional(),
   isMandatory: z.boolean().default(false),
   isReadonly: z.boolean().default(false),
@@ -617,7 +618,7 @@ const fieldSchema = z.object({
   defaultValue: z.unknown().optional(),
   maxLength: z.number().int().positive().optional(),
   helpText: z.string().optional(),
-  config: z.record(z.unknown()).default({}),
+  config: z.record(z.string(), z.unknown()).default({}),
   quickCreate: z.boolean().default(false),
   massEditable: z.boolean().default(true),
   searchable: z.boolean().default(false),
@@ -766,7 +767,7 @@ metadataRouter.post('/modules/:name/fields', asyncHandler(async (req, res) => {
 
 metadataRouter.patch('/fields/:id', asyncHandler(async (req, res) => {
   await assertCapability(getUser(req), 'admin.fields');
-  const input = fieldSchema.partial().parse(req.body);
+  const input = partialUpdate(fieldSchema).parse(req.body);
 
   const current = await db.queryOne<{
     internal_id: string; name: string; label: string; uitype: string; config: Record<string, unknown>;
@@ -954,7 +955,7 @@ metadataRouter.patch('/fields/:id', asyncHandler(async (req, res) => {
 }));
 
 const conversionSchema = z.object({
-  targetType: z.string(), valueMap: z.record(z.string()).optional(),
+  targetType: z.string(), valueMap: z.record(z.string(), z.string()).optional(),
   invalidStrategy: z.enum(['blank', 'default', 'keep']).default('blank'), defaultValue: z.unknown().optional(),
 });
 
@@ -1095,8 +1096,8 @@ metadataRouter.post('/fields/reorder', asyncHandler(async (req, res) => {
   await assertCapability(getUser(req), 'admin.layouts');
   const { fields } = z.object({
     fields: z.array(z.object({
-      id: z.string().uuid(),
-      blockId: z.string().uuid(),
+      id: z.guid(),
+      blockId: z.guid(),
       sequence: z.number().int(),
     })),
   }).parse(req.body);
@@ -1546,7 +1547,7 @@ const picklistValueSchema = z.object({
   color: z.string().nullable().optional(),
   isActive: z.boolean().default(true),
   isDefault: z.boolean().default(false),
-  meta: z.record(z.unknown()).optional(),
+  meta: z.record(z.string(), z.unknown()).optional(),
   /**
    * The value this row used to be stored as, when the admin edited it.
    *
@@ -1894,7 +1895,7 @@ metadataRouter.put('/modules/:name/picklist-dependency', asyncHandler(async (req
   const { sourceField, targetField, mapping } = z.object({
     sourceField: z.string(),
     targetField: z.string(),
-    mapping: z.record(z.array(z.string())),
+    mapping: z.record(z.string(), z.array(z.string())),
   }).parse(req.body);
 
   // Status no longer controls another dropdown, and Lost Reason stays an
@@ -1956,8 +1957,8 @@ const layoutSchema = z.object({
   name: z.string().min(1),
   type: z.enum(['detail', 'edit', 'quick_create', 'summary', 'convert']),
   isDefault: z.boolean().default(false),
-  config: z.record(z.unknown()),
-  profileIds: z.array(z.string().uuid()).default([]),
+  config: z.record(z.string(), z.unknown()),
+  profileIds: z.array(z.guid()).default([]),
 });
 
 metadataRouter.post('/modules/:name/layouts', asyncHandler(async (req, res) => {
@@ -1983,7 +1984,7 @@ metadataRouter.post('/modules/:name/layouts', asyncHandler(async (req, res) => {
 
 metadataRouter.put('/layouts/:id', asyncHandler(async (req, res) => {
   await assertCapability(getUser(req), 'admin.layouts');
-  const input = layoutSchema.partial().parse(req.body);
+  const input = partialUpdate(layoutSchema).parse(req.body);
 
   await transaction(async (tx) => {
     const sets: string[] = [];
