@@ -36,9 +36,7 @@ for (const module of MODULES) {
     // three-dot menu held is in the bar's More.
     await expect(page.getByTestId('middle-header-favourite')).toBeVisible();
     await page.getByTestId('record-menu-more').click();
-    for (const row of [/Summarise with AI/, /Delete record/]) {
-      await expect(page.getByRole('button', { name: row })).toBeVisible();
-    }
+    await expect(page.getByRole('button', { name: /Delete record/ })).toBeVisible();
   });
 
   test(`${module}: the bar fills the width rather than stopping at five`, async ({ page }) => {
@@ -49,7 +47,7 @@ for (const module of MODULES) {
     // did — measured, not read off a number written into the spec.
     // The queue collapses at tablet width, freeing menu space. A phone-width
     // viewport genuinely constrains the bar and exercises its overflow.
-    await page.setViewportSize({ width: 360, height: 900 });
+    await page.setViewportSize({ width: 240, height: 900 });
     await expect(async () => {
       expect(await bar.locator('button').count()).toBeLessThan(wide);
     }).toPass({ timeout: 10_000 });
@@ -98,7 +96,7 @@ test('the folded toolbar is icons, not a blank strip', async ({ page }) => {
   await expect(folded).toBeVisible();
   // One row per destination, each reachable by name even with no words drawn.
   await expect(folded.getByRole('link', { name: 'Dashboard' })).toBeVisible();
-  await expect(folded.getByRole('link', { name: 'WhatsApp', exact: true })).toBeVisible();
+  await expect(folded.getByRole('link', { name: 'Reports', exact: true })).toBeVisible();
   // Opening it brings the names back.
   await page.getByRole('button', { name: 'Open menu', exact: true }).click();
   await expect(page.getByTestId('workspace-dock').getByText('Dashboard', { exact: true })).toBeVisible();

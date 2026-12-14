@@ -56,7 +56,7 @@ test('the tabs have accessible names, and Comments replaces duplicate Activity',
   const nav = page.getByRole('navigation', { name: 'Record workspace sections' });
   await expect(nav.getByRole('button').first()).toHaveAccessibleName(/^Comments/);
   await expect(nav.getByRole('button', { name: /^Activity/ })).toHaveCount(0);
-  await nav.getByRole('button', { name: /^Files/ }).click();
+  await nav.getByRole('button', { name: /^Calls/ }).click();
   await expect(page.getByTestId('activity-feed')).toHaveCount(0);
   await nav.getByRole('button', { name: /^Comments/ }).click();
   await expect(page.getByTestId('activity-feed')).toBeVisible();
