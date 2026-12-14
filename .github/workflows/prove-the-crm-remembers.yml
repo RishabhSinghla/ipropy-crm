@@ -103,8 +103,25 @@ jobs:
           echo "MOBILE=${MOBILE}" >> "$GITHUB_ENV"
 
           echo "--- adding the person you just spoke to ---"
-          CODE="$(post POST /api/records/leads "$(printf '{"full_name":"%s","mobile":"%s"}' "$NAME" "$MOBILE")")"
+          # Fill in whatever the admin has made required, the way the Add screen
+          # makes a rep do it, using the options on the lists today. Typing
+          # names into this file instead is how it went stale.
+          REQUIRED="$(psql "$DATABASE_URL" -tAc "
+            SELECT coalesce(json_object_agg(f.name, o.value), '{}')
+              FROM ipy_field f
+              JOIN ipy_module m ON m.id = f.module_id AND m.name = 'leads'
+             CROSS JOIN LATERAL (
+               SELECT v.value FROM ipy_picklist p JOIN ipy_picklist_value v ON v.picklist_id = p.id
+                WHERE p.name = f.config->>'picklist' AND v.is_active
+                ORDER BY v.is_default DESC, v.sequence LIMIT 1) o
+             WHERE f.is_mandatory AND f.is_active")"
+          BODY="$(REQUIRED="$REQUIRED" NAME="$NAME" MOBILE="$MOBILE" python3 -c 'import json,os
+          v = json.loads(os.environ["REQUIRED"]); v.update(full_name=os.environ["NAME"], mobile=os.environ["MOBILE"])
+          print(json.dumps(v))')"
+          CODE="$(post POST /api/records/leads "$BODY")"
           check "a contact can be added" 201 "$CODE"
+          # Say why, so the next refusal does not take an investigation.
+          [ "$CODE" = "201" ] || { head -c 300 /tmp/body.json; echo; }
           LEAD="$(field id)"
           echo "LEAD=${LEAD}" >> "$GITHUB_ENV"
           [ -n "$LEAD" ] || { echo "::error::no record id came back"; exit 1; }
@@ -144,13 +161,17 @@ jobs:
           check "a call can be logged" 201 "$CODE"
           CALL="$(field callId)"
           if [ -n "$CALL" ]; then
-            CODE="$(post POST "/api/telephony/calls/${CALL}/disposition" '{"disposition":"Interested","notes":"Write Check (automated)"}')"
+              PICKED="$(psql "$DATABASE_URL" -tAc "
+              SELECT v.value FROM ipy_picklist p JOIN ipy_picklist_value v ON v.picklist_id = p.id
+               WHERE p.name = 'call_disposition' AND v.is_active
+               ORDER BY (v.value = 'Call Connected') DESC, v.sequence LIMIT 1" | head -1)"
+            CODE="$(post POST "/api/telephony/calls/${CALL}/disposition" "$(printf '{"disposition":"%s","notes":"Write Check (automated)"}' "$PICKED")")"
             check "its outcome can be recorded" 200 "$CODE"
             OUTCOME="$(psql "$DATABASE_URL" -tAc "
               SELECT coalesce(disposition,'none') || '|' ||
                      CASE WHEN disposition_at IS NULL THEN 'undated' ELSE 'dated' END
                 FROM ipy_call WHERE id = '${CALL}'")"
-            check "and it is stored with the moment it was decided" "Interested|dated" "$OUTCOME"
+            check "and it is stored with the moment it was decided" "${PICKED}|dated" "$OUTCOME"
 
             # The outcome must be one the admin's list offers, from here too.
             CODE="$(post POST "/api/telephony/calls/${CALL}/disposition" '{"disposition":"NotARealOption"}')"
@@ -169,11 +190,11 @@ jobs:
           check "and it finds the contact already there" 1 "$DUPES"
 
           echo "--- changing several at once ---"
-          CODE="$(post POST /api/records/leads/mass-update "$(printf '{"ids":["%s"],"values":{"lead_status":"Qualified"}}' "$LEAD")")"
+          CODE="$(post POST /api/records/leads/mass-update "$(printf '{"ids":["%s"],"values":{"lead_status":"Negotiation"}}' "$LEAD")")"
           check "a bulk edit is accepted" 200 "$CODE"
           BULK="$(psql "$DATABASE_URL" -tAc "
             SELECT status FROM ipy_e_leads WHERE record_id = '${LEAD}'")"
-          check "and it reached the record it named" Qualified "$BULK"
+          check "and it reached the record it named" Negotiation "$BULK"
 
           echo "--- sending a unit to a buyer who has no account ---"
           UNIT="$(psql "$DATABASE_URL" -tAc "
