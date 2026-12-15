@@ -9,7 +9,7 @@ portal lead capture, call logging from the team's own Android handsets, and an A
 matches, drafts and analyses.
 
 ```
-Node 20 + TypeScript + Express + PostgreSQL 16   ·   React 19 + Vite + Tailwind   ·   pluggable AI providers
+Node 24 + TypeScript + Express + PostgreSQL 16   ·   React 19 + Vite + Tailwind   ·   pluggable AI providers
 ```
 
 ---
