@@ -122,8 +122,8 @@ test.describe('accessibility', () => {
 
   test('the call console has no violations', async ({ page }) => {
     /*
-      A new screen with a dark header, six outcome cards, three disabled call
-      controls and a set of coloured intent chips — every one of which is a
+      A new screen with a call status strip, an outcome dropdown, disabled call
+      controls and coloured ways out — every one of which is a
       place a contrast or a missing name hides. It is also the screen a rep is
       on immediately after every call, which is the worst possible moment to
       meet an unreadable control.
@@ -153,7 +153,7 @@ test.describe('accessibility', () => {
     expect(id, 'could not create the lead this scan needs').not.toBe('');
 
     await page.goto(`/leads/${id}`);
-    const call = page.locator('button[title^="Call "]').first();
+    const call = page.locator('button[title^="Call +"]').first();
     await expect(call).toBeVisible({ timeout: 20_000 });
     await call.click();
     // The record opens in the split view, where the deck takes the notes
@@ -161,7 +161,7 @@ test.describe('accessibility', () => {
     // for when the rep leaves the record mid-call.
     const deck = page.getByTestId('call-deck-panel').or(page.getByTestId('call-deck')).first();
     await expect(deck).toBeVisible({ timeout: 20_000 });
-    await expect(deck.locator('button[aria-pressed]').first()).toBeVisible();
+    await expect(deck.getByRole('combobox', { name: 'Call disposition' })).toBeVisible();
     const { violations } = await scan(page);
     expect(violations, summarise(violations)).toEqual([]);
     await deck.getByRole('button', { name: /save & exit/i }).click();

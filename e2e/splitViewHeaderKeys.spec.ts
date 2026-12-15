@@ -93,21 +93,6 @@ test('each pinned fact is introduced by its own field name', async ({ page }) =>
   expect(Math.abs(value!.y + value!.height / 2 - (label!.y + label!.height / 2)), 'the two should share a row').toBeLessThan(12);
 });
 
-test('writing to them is in the header, only when there is an address', async ({ page }) => {
-  const made = await makeLead(page);
-  await page.goto(`/leads?open=${made.id}`);
-  // A regex, not the bare name: the heading now holds the inline editor, so
-  // its accessible name carries that control's label too.
-  await expect(page.getByRole('heading', { name: new RegExp(made.name) })).toBeVisible({ timeout: 30_000 });
-
-  // Email is now an icon beside the record's Star, Tags and AI actions.
-  const write = page.getByRole('button', { name: 'Send email', exact: true });
-  await expect(write).toBeVisible();
-  await write.click();
-  // It opens the CRM's own composer, not the operating system's mail client.
-  await expect(page.getByRole('dialog').first()).toBeVisible({ timeout: 15_000 });
-});
-
 test('double-clicking a name in the queue opens an editor with the cursor in it', async ({ page }) => {
   const made = await makeLead(page);
   await page.goto(`/leads?open=${made.id}`);

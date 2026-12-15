@@ -143,7 +143,7 @@ test('nothing in the split view sends you to another page', async ({ page }) => 
   await expect(page.locator('button[title="Open the full record page"]')).toHaveCount(0);
 
   // And the two that stayed are icons, not sentences.
-  const call = page.locator('button[title^="Call "]').first();
+  const call = page.locator('button[title^="Call +"]').first();
   if (await call.count()) await expect(call).not.toContainText('Call');
 });
 

@@ -162,13 +162,11 @@ test('offers this module\'s own dropdowns, which no screen names', async ({ page
   }
 });
 
-test('Sold is a list of its own, and the default list is the floors on the market', async ({ page }) => {
+test('Sold is a list of its own, and the module opens on every floor', async ({ page }) => {
   /*
     *"If the unit sold then the move on separate folder."* It is a saved view and
-    not a second table, so what is proved is that both lists exist as real places
-    and that the default is the narrowed one — with "All Builder Floors" still
-    there as the way back to everything, because a default view that drops
-    records and offers no escape is reported as data loss.
+    not a second table, so what is proved is that the lists exist as real places.
+    Since 25 November 2026 (migration 248) the module opens on All Builder Floors.
   */
   await page.goto('/builder_floors');
   await expect(page.getByTestId(QUEUE_READY).first()).toBeVisible({ timeout: 30_000 });
@@ -186,8 +184,7 @@ test('Sold is a list of its own, and the default list is the floors on the marke
   for (const name of [/On the Market/i, /^Sold$/i, /All Builder Floors/i]) {
     expect(names.some((n) => name.test(n)), `a "${name}" list should exist`).toBeTruthy();
   }
-  // The default is already the narrowed list, before anybody chooses.
-  expect(views.find((v) => v.isDefault)?.name).toMatch(/On the Market/i);
+  expect(views.find((v) => v.isDefault)?.name).toMatch(/All Builder Floors/i);
 });
 
 /*

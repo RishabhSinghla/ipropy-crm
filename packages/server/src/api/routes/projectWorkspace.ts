@@ -51,8 +51,8 @@ const profileSchema = z.object({
   amenities: z.array(z.string().max(200)).max(100).optional(),
   highlights: z.string().max(10000).nullable().optional(),
   description: z.string().max(30000).nullable().optional(),
-  assignedAgentId: z.string().uuid().nullable().optional(),
-  projectManagerId: z.string().uuid().nullable().optional(),
+  assignedAgentId: z.guid().nullable().optional(),
+  projectManagerId: z.guid().nullable().optional(),
   lifecycle: z.enum(['draft', 'published', 'archived']).optional(),
 });
 
@@ -203,11 +203,11 @@ const assetSchema = z.object({
   caption: z.string().max(2000).nullable().optional(),
   sortOrder: z.number().int().min(0).max(10000).optional(),
   isCover: z.boolean().optional(),
-  metadata: z.record(z.unknown()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 });
 
 const nodeSchema = z.object({
-  parentId: z.string().uuid().nullable().optional(),
+  parentId: z.guid().nullable().optional(),
   nodeType: z.enum(['phase','tower','block','floor','unit','plot']),
   name: z.string().trim().min(1).max(200),
   sortOrder: z.number().int().min(0).max(10000).optional(),
@@ -215,14 +215,14 @@ const nodeSchema = z.object({
   price: z.number().nonnegative().nullable().optional(),
   area: z.number().nonnegative().nullable().optional(),
   areaUnit: z.string().max(30).nullable().optional(),
-  inventoryRecordId: z.string().uuid().nullable().optional(),
-  attributes: z.record(z.unknown()).optional(),
+  inventoryRecordId: z.guid().nullable().optional(),
+  attributes: z.record(z.string(), z.unknown()).optional(),
 });
 
 async function getProject(req: Parameters<Parameters<typeof asyncHandler>[0]>[0], edit = false): Promise<void> {
   const scope = getScope(req);
   await assertModuleAccess(scope.user, 'projects', edit ? 'edit' : 'view');
-  const projectId = z.string().uuid().parse(req.params.id);
+  const projectId = z.guid().parse(req.params.id);
   const project = await recordService.getRecord(scope, 'projects', projectId);
   if (edit && !(await canAccessRecord(scope, 'projects', projectId, 'edit'))) throw new NotFoundError('Project not found');
 }
@@ -341,7 +341,7 @@ projectWorkspaceRouter.get('/:id/inventory-links', asyncHandler(async (req, res)
 
 projectWorkspaceRouter.post('/:id/inventory-links', blockApiKey, asyncHandler(async (req, res) => {
   await getProject(req, true);
-  const body = z.object({ inventoryRecordIds: z.array(z.string().uuid()).min(1).max(100) }).parse(req.body);
+  const body = z.object({ inventoryRecordIds: z.array(z.guid()).min(1).max(100) }).parse(req.body);
   for (const inventoryId of body.inventoryRecordIds) {
     const inventory = await recordService.getRecord(getScope(req), 'properties', inventoryId);
     if (!inventory.can?.view) throw new NotFoundError('An Inventory record was not found');

@@ -141,7 +141,7 @@ aiRouter.post('/draft', modelLimiter, asyncHandler(async (req, res) => {
   const scope = getScope(req);
   const input = z.object({
     channel: z.enum(['email', 'sms', 'call_script']).default('sms'),
-    recordId: z.string().uuid(),
+    recordId: z.guid(),
     module: z.string(),
     goal: z.string().optional(),
     tone: z.enum(['warm', 'professional', 'urgent', 'consultative']).optional(),
@@ -336,9 +336,9 @@ aiRouter.post('/ask', modelLimiter, asyncHandler(async (req, res) => {
   const scope = getScope(req);
   const { question, contextRecordId, contextModule, threadId } = z.object({
     question: z.string().min(2).max(2000),
-    contextRecordId: z.string().uuid().optional(),
+    contextRecordId: z.guid().optional(),
     contextModule: z.string().optional(),
-    threadId: z.string().uuid().optional(),
+    threadId: z.guid().optional(),
   }).parse(req.body);
 
   let thread: AssistantThreadRow | null;
@@ -449,7 +449,7 @@ aiRouter.post('/records/:module/:id/duplicates/dismiss', asyncHandler(async (req
   if (!await canAccessRecord(ctx, req.params.module, req.params.id, 'edit')) {
     throw new NotFoundError('Record not found');
   }
-  const { otherId } = z.object({ otherId: z.string().uuid() }).parse(req.body);
+  const { otherId } = z.object({ otherId: z.guid() }).parse(req.body);
 
   const { dismissDuplicate } = await import('../../core/search/duplicates.js');
   await dismissDuplicate(req.params.id, otherId, ctx.user.id);
@@ -613,7 +613,7 @@ aiRouter.get('/comparables', asyncHandler(async (req, res) => {
     locality: z.string().min(1),
     bedrooms: z.coerce.number().int().min(0),
     area: z.coerce.number().positive().optional(),
-    excludeRecordId: z.string().uuid().optional(),
+    excludeRecordId: z.guid().optional(),
   }).parse(req.query);
 
   const { comparablesFor } = await import('../../ai/comparables.js');
@@ -665,7 +665,7 @@ aiRouter.get('/threads', asyncHandler(async (req, res) => {
 aiRouter.post('/threads', asyncHandler(async (req, res) => {
   const { title, contextRecordId, contextModule } = z.object({
     title: z.string().trim().min(1).max(80).optional(),
-    contextRecordId: z.string().uuid().optional(),
+    contextRecordId: z.guid().optional(),
     contextModule: z.string().optional(),
   }).refine((input) => Boolean(input.contextRecordId) === Boolean(input.contextModule), {
     message: 'A record and module must be supplied together',
@@ -738,7 +738,7 @@ aiRouter.post('/actions/:id/confirm', asyncHandler(async (req, res) => {
 
 /** Proposals waiting on this user for one record — shown when the page opens. */
 aiRouter.get('/actions', asyncHandler(async (req, res) => {
-  const recordId = z.string().uuid().parse(req.query.recordId);
+  const recordId = z.guid().parse(req.query.recordId);
   res.json({ actions: await pendingActionsForRecord(recordId, getUser(req).id) });
 }));
 
