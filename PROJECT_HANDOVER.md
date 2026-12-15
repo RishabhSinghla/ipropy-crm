@@ -64,7 +64,7 @@ schedules, so verify them in the provider dashboard rather than copying an old c
 ## 2. Architecture and technology stack
 
 ```
-Node 20 (running v22.20.0) + TypeScript + Express 4 + PostgreSQL 16
+Node 24 + TypeScript + Express 5 + PostgreSQL 16
 React 18 + Vite 6 + TailwindCSS 3 + TanStack Query 5 + React Router 7 + Recharts 2
 Socket.IO 4 (realtime) · pluggable AI providers · Zod (validation) · Pino (logging)
 npm workspaces: shared, MCP, server and web

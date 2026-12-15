@@ -6,7 +6,7 @@ For anyone joining the repo. Read once, then keep the "Daily loop" section handy
 
 ## Day one — get it running locally
 
-You need **Node 20+** and **Docker Desktop** installed and running.
+You need **Node 22+** (production and CI run 24) and **Docker Desktop** installed and running.
 
 ```bash
 git clone https://github.com/RishabhSinghla/ipropy-crm.git

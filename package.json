@@ -11,7 +11,7 @@
     "packages/mcp"
   ],
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=22.0.0"
   },
   "scripts": {
     "build": "npm run build -w @ipropy/shared && npm run build -w @ipropy/mcp && npm run build -w @ipropy/server && npm run build -w @ipropy/web",
