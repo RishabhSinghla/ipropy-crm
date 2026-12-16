@@ -1219,7 +1219,7 @@ export default function ListView(): JSX.Element {
               aria-pressed={stagePick.length === 0}
               onClick={() => { setStagePick([]); setPage(1); }}
               className={cn(
-                'flex h-6 shrink-0 items-center gap-1 px-2 text-[10px] font-semibold transition-colors',
+                'flex h-8 shrink-0 flex-col items-center justify-center px-2 pr-3 text-[10px] font-semibold leading-tight transition-colors',
                 stagePick.length === 0
                   ? 'bg-slate-700 text-white'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300',
@@ -1227,7 +1227,7 @@ export default function ListView(): JSX.Element {
               style={{ clipPath: 'polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%)' }}
             >
               <span>All</span>
-              <span className={cn('px-1 text-[9px] tabular-nums', stagePick.length === 0 ? 'text-white/80' : 'text-slate-500 dark:text-slate-400')}>
+              <span className={cn('text-[9px] tabular-nums', stagePick.length === 0 ? 'text-white/80' : 'text-slate-500 dark:text-slate-400')}>
                 {stageTotal?.toLocaleString('en-IN') ?? '—'}
               </span>
             </button>
@@ -1246,13 +1246,13 @@ export default function ListView(): JSX.Element {
                     setPage(1);
                   }}
                   className={cn(
-                    'relative -ml-[6px] flex h-6 shrink-0 items-center justify-center gap-1 pl-4 pr-2 text-[10px] font-semibold transition-colors',
+                    'relative -ml-[6px] flex h-8 shrink-0 flex-col items-center justify-center pl-4 pr-3 text-[10px] leading-tight font-semibold transition-colors',
                   selectedStage ? 'z-[1] text-white' : 'text-slate-800 hover:z-[1]',
                   )}
                   style={{ backgroundColor: selectedStage ? `color-mix(in srgb, ${color} 78%, #111827)` : `color-mix(in srgb, ${color} 12%, white)`, clipPath: 'polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%, 8px 50%)' }}
                 >
                   <span className="max-w-[9rem] truncate">{option.label || option.value}</span>
-                  <span className={cn('px-1 text-[9px] tabular-nums', selectedStage ? 'text-white/80' : 'opacity-70')}>
+                  <span className={cn('text-[9px] tabular-nums', selectedStage ? 'text-white/80' : 'opacity-70')}>
                     {(stageCounts.get(option.value) ?? 0).toLocaleString('en-IN')}
                   </span>
                 </button>

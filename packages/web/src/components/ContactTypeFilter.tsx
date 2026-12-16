@@ -1,6 +1,6 @@
 import type { JSX } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Check, ChevronDown, Tag } from 'lucide-react';
+import { Check, ChevronDown } from 'lucide-react';
 import type { FilterGroup } from '@ipropy/shared';
 import { api } from '../lib/api';
 import { cn } from '../lib/utils';
@@ -39,7 +39,7 @@ export function ContactTypeFilter({
     ? [...counts.values()].reduce((sum, count) => sum + count, 0) + (facet.data.blank ?? 0)
     : undefined;
   const on = picked.length > 0;
-  const shownText = picked.length === 1 ? label(picked[0]!) : picked.length > 1 ? `${picked.length} types` : 'Contact Type';
+  const shownText = picked.length === 1 ? label(picked[0]!) : picked.length > 1 ? `${picked.length} types` : 'Type';
   const toggle = (value: string): void => onPick(picked.includes(value) ? picked.filter((item) => item !== value) : [...picked, value]);
 
   return (
@@ -51,7 +51,6 @@ export function ContactTypeFilter({
         aria-pressed={on}
         data-testid="contact-type-filter"
       >
-        <Tag className="h-3 w-3" aria-hidden="true" />
         <span className="max-w-24 truncate">{shownText}</span>
         <ChevronDown className="h-3 w-3 opacity-60" aria-hidden="true" />
       </button>
