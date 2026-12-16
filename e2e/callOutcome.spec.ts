@@ -57,7 +57,7 @@ test('tapping the number opens the deck beside the record, not a dialog over it'
   // The number is a button on the record, not a tel: link — tapping it is what
   // starts the call. Matched on its title: the accessible name is the number
   // itself, which changes every run.
-  await page.locator('button[title^="Call "]').first().click();
+  await page.locator('button[title^="Call +"]').first().click();
 
   await expect(deck).toBeVisible({ timeout: 15_000 });
 
@@ -89,7 +89,7 @@ test('tapping the number opens the deck beside the record, not a dialog over it'
 
 test('saving the outcome records the call on the lead', async ({ page }) => {
   await page.goto(recordUrl);
-  await page.locator('button[title^="Call "]').first().click();
+  await page.locator('button[title^="Call +"]').first().click();
 
   const deck = page.getByTestId('call-deck-panel').or(page.getByTestId('call-deck')).first();
   await expect(deck).toBeVisible({ timeout: 15_000 });
@@ -110,7 +110,7 @@ test('an outcome the list does not offer cannot be sent', async ({ page }) => {
   // The guard that keeps reports honest, from the browser's side: the outcome
   // is a list the picklist drew, so there is no free-text path to the endpoint.
   await page.goto(recordUrl);
-  await page.locator('button[title^="Call "]').first().click();
+  await page.locator('button[title^="Call +"]').first().click();
   const deck = page.getByTestId('call-deck-panel').or(page.getByTestId('call-deck')).first();
   await expect(deck).toBeVisible({ timeout: 15_000 });
   expect(await deck.locator('input[type="text"]').count()).toBe(0);
@@ -143,7 +143,7 @@ test('the outcome list follows the admin, not the bundle', async ({ page }) => {
 
   try {
     await page.goto(recordUrl);
-    await page.locator('button[title^="Call "]').first().click();
+    await page.locator('button[title^="Call +"]').first().click();
     const deck = page.getByTestId('call-deck-panel').or(page.getByTestId('call-deck')).first();
     await expect(deck).toBeVisible({ timeout: 15_000 });
     // Reachable, not merely present: an option Settings can add and the deck
@@ -177,7 +177,7 @@ test('the outcome list follows the admin, not the bundle', async ({ page }) => {
  */
 test('Save & Next carries the call to the next person', async ({ page }) => {
   await page.goto(recordUrl);
-  await page.locator('button[title^="Call "]').first().click();
+  await page.locator('button[title^="Call +"]').first().click();
 
   const deck = page.getByTestId('call-deck-panel').or(page.getByTestId('call-deck')).first();
   await expect(deck).toBeVisible({ timeout: 15_000 });

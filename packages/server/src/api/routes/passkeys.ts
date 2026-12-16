@@ -135,7 +135,7 @@ passkeyRouter.post('/register/verify', requireAuth, asyncHandler(async (req, res
   const user = getUser(req);
   const { rpID, origin } = relyingParty(req);
   const { response, label } = z.object({
-    response: z.record(z.unknown()),
+    response: z.record(z.string(), z.unknown()),
     label: z.string().max(80).optional(),
   }).parse(req.body);
 
@@ -251,7 +251,7 @@ passkeyRouter.post('/login/options', passkeyLimiter, asyncHandler(async (req, re
 
 passkeyRouter.post('/login/verify', passkeyLimiter, asyncHandler(async (req, res) => {
   const { rpID, origin } = relyingParty(req);
-  const { response } = z.object({ response: z.record(z.unknown()) }).parse(req.body);
+  const { response } = z.object({ response: z.record(z.string(), z.unknown()) }).parse(req.body);
 
   const raw = response as { id?: string; response?: { clientDataJSON?: string } };
   const clientData = JSON.parse(Buffer.from(String(raw.response?.clientDataJSON ?? ''), 'base64').toString()) as { challenge?: string };

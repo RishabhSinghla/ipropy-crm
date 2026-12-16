@@ -51,7 +51,7 @@ for (const module of MODULES) {
 
     await more.click();
     // The record's own actions are in it, so it is never an empty control.
-    await expect(page.getByRole('button', { name: /Summarise with AI/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Delete record/ })).toBeVisible();
     await page.keyboard.press('Escape');
   });
 
@@ -59,10 +59,9 @@ for (const module of MODULES) {
     await openFirstRecord(page, module);
     const bar = page.getByTestId('record-menu-bar');
     const wide = await bar.locator('button').count();
-    // A phone-width window to actually exercise menu overflow. 600px stopped
-    // being narrow enough on 29 October 2026, when the separate WhatsApp tab
-    // folded into Messages and the bar lost an entry.
-    await page.setViewportSize({ width: 360, height: 900 });
+    // Narrow enough to force an overflow. The bar lost WhatsApp, Files and
+    // Matching on 25 November 2026, so its few entries now fit even at 280px.
+    await page.setViewportSize({ width: 240, height: 900 });
     // Measured, not read off a number: narrow the window and the bar gives
     // something up.
     await expect(async () => {
@@ -110,14 +109,16 @@ for (const module of MODULES) {
     expect(reloaded[0]).toBe(after[0]);
   });
 
-  test(`${module}: the tag button is in the header and the favourite star is in More`, async ({ page }) => {
+  test(`${module}: the favourite star is in the header and not repeated in More`, async ({ page }) => {
     await openFirstRecord(page, module);
     const header = page.getByTestId('ipropy-workspace');
     await expect(header.getByTestId('middle-header-favourite')).toBeVisible();
-    // The favourite action moved into More (27 October 2026); tags stay out of it,
-    // so there are no duplicate menu controls.
+    // The star sits beside Call since 25 November 2026; neither it nor the tags
+    // are offered a second time inside More.
     await page.getByTestId('record-menu-more').click();
-    await expect(page.getByRole('button', { name: /Add favourite|Remove favourite/ })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: /Add a tag|^Tags \(/ })).toHaveCount(0);
+    const menu = page.locator('.popover').last();
+    await expect(menu.getByRole('button', { name: /Delete record/ })).toBeVisible();
+    await expect(menu.getByRole('button', { name: /Add favourite|Remove favourite/ })).toHaveCount(0);
+    await expect(menu.getByRole('button', { name: /Add a tag|^Tags \(/ })).toHaveCount(0);
   });
 }

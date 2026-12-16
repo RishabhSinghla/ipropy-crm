@@ -22,6 +22,7 @@
  */
 import { Router } from 'express';
 import { z } from 'zod';
+import { partialUpdate } from '../../utils/partialUpdate.js';
 import type { WidgetConfig } from '@ipropy/shared';
 import { db } from '../../db/pool.js';
 import { asyncHandler } from '../../middleware/errorHandler.js';
@@ -58,7 +59,7 @@ const reportInput = z.object({
   description: z.string().max(500).nullish(),
   module: z.string().min(1).max(60),
   type: z.string().min(1).max(40),
-  config: z.record(z.unknown()),
+  config: z.record(z.string(), z.unknown()),
   isShared: z.boolean().optional(),
 });
 
@@ -86,7 +87,7 @@ reportsRouter.post('/run', asyncHandler(async (req, res) => {
   const scope = getScope(req);
   const { type, config } = z.object({
     type: z.string().min(1).max(40),
-    config: z.record(z.unknown()),
+    config: z.record(z.string(), z.unknown()),
   }).parse(req.body ?? {});
   res.json(await runWidget(scope, type, config as WidgetConfig));
 }));
@@ -104,7 +105,7 @@ reportsRouter.post('/export', asyncHandler(async (req, res) => {
   const scope = getScope(req);
   const { type, config, title } = z.object({
     type: z.string().min(1).max(40),
-    config: z.record(z.unknown()),
+    config: z.record(z.string(), z.unknown()),
     title: z.string().max(120).optional(),
   }).parse(req.body ?? {});
 
@@ -172,7 +173,7 @@ async function assertCanEdit(id: string, userId: string, isAdmin: boolean): Prom
 reportsRouter.patch('/:id', asyncHandler(async (req, res) => {
   const user = getUser(req);
   await assertCanEdit(req.params.id, user.id, user.isAdmin);
-  const input = reportInput.partial().parse(req.body ?? {});
+  const input = partialUpdate(reportInput).parse(req.body ?? {});
   if (input.module) await registry.requireModule(input.module);
   const shared = input.isShared === undefined
     ? null

@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
-import { ZodError } from 'zod';
+import { z, ZodError } from 'zod';
 import { AppError } from '../utils/errors.js';
 import { logger } from '../utils/logger.js';
 import { reportError } from '../utils/errorReporter.js';
@@ -46,6 +46,13 @@ function translatePgError(err: { code?: string; detail?: string; constraint?: st
       return null;
   }
 }
+
+// Keeps the message people already see for a missing field. zod 4 words it as
+// "Invalid input: expected string, received undefined".
+z.config({
+  customError: (issue) =>
+    issue.code === 'invalid_type' && issue.input === undefined ? 'Required' : undefined,
+});
 
 export function errorHandler(err: unknown, req: Request, res: Response, _next: NextFunction): void {
   if (res.headersSent) return;

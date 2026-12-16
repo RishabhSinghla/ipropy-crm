@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { partialUpdate } from '../../utils/partialUpdate.js';
 import { db, transaction } from '../../db/pool.js';
 import { asyncHandler } from '../../middleware/errorHandler.js';
 import { getScope, getUser, requireAuth } from '../../middleware/auth.js';
@@ -15,7 +16,7 @@ const viewSchema = z.object({
   name: z.string().min(1).max(80),
   description: z.string().optional(),
   columns: z.array(z.string()).default([]),
-  filter: z.record(z.unknown()).default({ logic: 'AND', conditions: [] }),
+  filter: z.record(z.string(), z.unknown()).default({ logic: 'AND', conditions: [] }),
   sortBy: z.string().nullable().optional(),
   sortDir: z.enum(['asc', 'desc']).default('desc'),
   displayMode: z.enum(['table', 'kanban', 'ipropy', 'calendar', 'map', 'timeline', 'gallery', 'split']).default('table'),
@@ -33,7 +34,7 @@ const viewSchema = z.object({
     editor now asks who, and this is the answer. An empty list with the switch
     off is a private view, which is what a new one starts as.
   */
-  sharedWith: z.array(z.string().uuid()).max(200).optional(),
+  sharedWith: z.array(z.guid()).max(200).optional(),
 });
 
 /*
@@ -264,7 +265,7 @@ async function replaceShares(
 
 viewsRouter.put('/:module/:id', asyncHandler(async (req, res) => {
   const user = getUser(req);
-  const input = viewSchema.partial().parse(req.body);
+  const input = partialUpdate(viewSchema).parse(req.body);
 
   const view = await db.queryOne<{
     id: string; owner_id: string | null; is_system: boolean; module_id: string;
@@ -444,7 +445,7 @@ viewsRouter.post('/:module/reorder', asyncHandler(async (req, res) => {
   const user = getUser(req);
   if (!user.isAdmin) throw new ForbiddenError('Only an administrator can reorder the shared view tabs');
 
-  const input = z.object({ ids: z.array(z.string().uuid()).max(100) }).parse(req.body);
+  const input = z.object({ ids: z.array(z.guid()).max(100) }).parse(req.body);
   await transaction(async (tx) => {
     for (const [index, id] of input.ids.entries()) {
       await tx.query(`UPDATE ipy_view SET sequence = $2, updated_at = now() WHERE id = $1`, [id, index * 10]);

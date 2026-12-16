@@ -111,7 +111,7 @@ telephonyRouter.post('/log', asyncHandler(async (req, res) => {
   await assertCapability(user, 'telephony.call');
   const input = z.object({
     to: z.string().min(6),
-    recordId: z.string().uuid().nullable().optional(),
+    recordId: z.guid().nullable().optional(),
     module: z.string().nullable().optional(),
     direction: z.enum(['inbound', 'outbound']).default('outbound'),
     durationSeconds: z.number().int().min(0).max(36_000),
@@ -151,8 +151,8 @@ telephonyRouter.post('/log', asyncHandler(async (req, res) => {
  * "who may see whose".
  */
 const callFilterSchema = z.object({
-  recordId: z.string().uuid().optional(),
-  userId: z.string().uuid().optional(),
+  recordId: z.guid().optional(),
+  userId: z.guid().optional(),
   direction: z.enum(['inbound', 'outbound', 'missed', 'rejected', 'blocked', 'unknown']).optional(),
   source: z.enum(['api', 'device', 'manual']).optional(),
   hasRecording: z.coerce.boolean().optional(),
@@ -367,7 +367,7 @@ telephonyRouter.patch('/calls/:id', asyncHandler(async (req, res) => {
   const input = z.object({
     disposition: z.string().optional(),
     notes: z.string().optional(),
-    recordId: z.string().uuid().nullable().optional(),
+    recordId: z.guid().nullable().optional(),
     module: z.string().nullable().optional(),
     transcript: z.string().optional(),
   }).refine((value) => !value.recordId || Boolean(value.module), {
@@ -747,7 +747,7 @@ telephonyRouter.post('/devices/app-open', asyncHandler(async (req, res) => {
   const input = z.object({
     canEndCall: z.boolean().optional(),
     canControlCall: z.boolean().optional(),
-    deviceId: z.string().uuid().optional(),
+    deviceId: z.guid().optional(),
     deviceFingerprint: z.string().regex(/^[a-f0-9]{64}$/).optional(),
   }).parse(req.body ?? {});
   const { markAppOpen } = await import('../../integrations/telephony/deviceSync.js');
@@ -760,7 +760,7 @@ telephonyRouter.post('/dial', asyncHandler(async (req, res) => {
   const input = z.object({
     to: z.string().min(3).max(32),
     module: z.string().max(60).optional(),
-    recordId: z.string().uuid().optional(),
+    recordId: z.guid().optional(),
   }).parse(req.body ?? {});
 
   const { queueDial } = await import('../../integrations/telephony/deviceSync.js');
@@ -819,7 +819,7 @@ telephonyRouter.post('/hangup', asyncHandler(async (req, res) => {
   await assertCapability(user, 'telephony.call');
   const input = z.object({
     module: z.string().max(60).optional(),
-    recordId: z.string().uuid().optional(),
+    recordId: z.guid().optional(),
   }).parse(req.body ?? {});
 
   const { queueHangUp } = await import('../../integrations/telephony/deviceSync.js');
@@ -888,7 +888,7 @@ telephonyRouter.get('/dial/pending', asyncHandler(async (req, res) => {
   const user = getUser(req);
   await assertCapability(user, 'telephony.call');
   const identity = z.object({
-    deviceId: z.string().uuid().optional(),
+    deviceId: z.guid().optional(),
     deviceFingerprint: z.string().regex(/^[a-f0-9]{64}$/).optional(),
   }).parse(req.query);
   const { callingDeviceFor } = await import('../../integrations/telephony/deviceSync.js');
@@ -1036,8 +1036,8 @@ telephonyRouter.post('/numbers', asyncHandler(async (req, res) => {
     label: z.string().optional(),
     provider: z.string().optional(),
     leadSource: z.string().optional(),
-    routeToGroupId: z.string().uuid().nullable().optional(),
-    routeToUserId: z.string().uuid().nullable().optional(),
+    routeToGroupId: z.guid().nullable().optional(),
+    routeToUserId: z.guid().nullable().optional(),
   }).parse(req.body);
 
   const row = await db.queryOne<{ id: string }>(

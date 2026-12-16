@@ -54,15 +54,4 @@ describe('live list attention and favourites', () => {
     await auth('post', `/api/records/leads/${id}/star`).send({ starred: true }).expect(404);
   });
 
-  it('always returns a factual record summary when the AI provider is unavailable', async () => {
-    const marker = `Summary ${randomUUID()}`;
-    const created = await auth('post', '/api/records/leads').send({
-      full_name: marker,
-      mobile: `97${Math.floor(10_000_000 + Math.random() * 89_999_999)}`,
-    }).expect(201);
-
-    const summary = await auth('post', `/api/ai/summarise/leads/${created.body.id}`).send({}).expect(200);
-    expect(summary.body.summary).toContain(marker);
-    expect(summary.body.summary).toContain('Next steps to close:');
-  });
 });

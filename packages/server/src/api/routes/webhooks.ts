@@ -232,8 +232,8 @@ webhooksRouter.post('/leads/generic', asyncHandler(async (req, res) => {
   if (configured === 'ipropy-public-webform') {
     throw new ServiceUnavailableError('WEBFORM_PUBLIC_KEY is not set — the generic lead form is disabled until a unique key is configured (Admin → Integrations, or the WEBFORM_PUBLIC_KEY environment variable)');
   }
-  const key = req.headers['x-webform-key'];
-  if (key !== configured) throw new UnauthorizedError('Invalid webhook key');
+  const key = String(req.header('x-webform-key') ?? '');
+  if (!safeEqual(configured, key)) throw new UnauthorizedError('Invalid webhook key');
 
   const input = z.object({
     firstName: z.string().min(1),
@@ -421,7 +421,7 @@ const visionSchema = z.object({
     mimeType: z.enum(['image/jpeg', 'image/png', 'image/webp']).default('image/jpeg'),
   })).max(8).default([]),
   maxTokens: z.number().int().min(64).max(16_000).optional(),
-  recordId: z.string().uuid().optional(),
+  recordId: z.guid().optional(),
 });
 
 webhooksRouter.post('/n8n/ai/vision', asyncHandler(async (req, res) => {
@@ -464,7 +464,7 @@ webhooksRouter.post('/n8n/ai/speech', asyncHandler(async (req, res) => {
     format: z.enum(['mp3', 'wav', 'opus']).default('mp3'),
     speed: z.number().min(0.5).max(1.5).optional(),
     model: z.string().max(120).optional(),
-    recordId: z.string().uuid().optional(),
+    recordId: z.guid().optional(),
   }).parse(req.body);
 
   const audio = await speak({
@@ -491,7 +491,7 @@ webhooksRouter.post('/n8n/ai/music', asyncHandler(async (req, res) => {
     brief: z.string().min(1).max(2_000),
     seconds: z.number().int().min(5).max(120).default(30),
     model: z.string().max(120).optional(),
-    recordId: z.string().uuid().optional(),
+    recordId: z.guid().optional(),
   }).parse(req.body);
 
   const audio = await music(input.brief, {
@@ -541,7 +541,7 @@ webhooksRouter.post('/n8n/folder-ready', asyncHandler(async (req, res) => {
   requireN8nSecret(req);
 
   const input = z.object({
-    propertyId: z.string().uuid(),
+    propertyId: z.guid(),
     folder: z.string().min(1).max(400),
     ok: z.boolean().default(true),
     error: z.string().max(400).optional(),
@@ -573,7 +573,7 @@ webhooksRouter.post('/n8n/content-ready', asyncHandler(async (req, res) => {
   }
 
   const input = z.object({
-    propertyId: z.string().uuid(),
+    propertyId: z.guid(),
     folder: z.string().max(400).optional(),
     summary: z.string().max(400).optional(),
     // n8n sends this when a run failed partway. The team still wants telling —

@@ -10,6 +10,7 @@ import os from 'node:os';
 import { extname, resolve, sep } from 'node:path';
 import multer from 'multer';
 import { z } from 'zod';
+import { partialUpdate } from '../../utils/partialUpdate.js';
 import { config } from '../../config.js';
 import { db, transaction } from '../../db/pool.js';
 import { logger } from '../../utils/logger.js';
@@ -114,7 +115,7 @@ miscRouter.get('/access-requests/record/:id', asyncHandler(async (req, res) => {
 
 miscRouter.post('/access-requests', asyncHandler(async (req, res) => {
   const body = z.object({
-    recordId: z.string().uuid(),
+    recordId: z.guid(),
     note: z.string().max(500).optional(),
   }).parse(req.body);
   res.status(201).json(await requestAccess(getScope(req), body.recordId, body.note ?? null));
@@ -300,7 +301,7 @@ miscRouter.get('/notifications', asyncHandler(async (req, res) => {
 }));
 
 miscRouter.post('/notifications/read', asyncHandler(async (req, res) => {
-  const { ids } = z.object({ ids: z.array(z.string().uuid()).optional() }).parse(req.body ?? {});
+  const { ids } = z.object({ ids: z.array(z.guid()).optional() }).parse(req.body ?? {});
   if (ids?.length) {
     await db.query(`UPDATE ipy_notification SET is_read = true WHERE user_id = $1 AND id = ANY($2::uuid[])`, [
       getUser(req).id, ids,
@@ -326,7 +327,7 @@ miscRouter.get('/tags', asyncHandler(async (req, res) => {
   // the column carries — so asking without a module, as the admin screen does,
   // still returns the whole vocabulary.
   const module = typeof req.query.module === 'string' ? req.query.module : null;
-  const owner = req.query.owner === undefined ? null : z.string().uuid().parse(req.query.owner);
+  const owner = req.query.owner === undefined ? null : z.guid().parse(req.query.owner);
   const params = new SqlParams();
   const moduleParam = params.add(module);
   const context = await getScope(req);
@@ -385,7 +386,7 @@ miscRouter.post('/tags', asyncHandler(async (req, res) => {
 
 miscRouter.patch('/tags/:id', asyncHandler(async (req, res) => {
   await assertCapability(getUser(req), 'admin.picklists');
-  const { name, color, modules } = tagInput.partial()
+  const { name, color, modules } = partialUpdate(tagInput)
     .refine((value) => value.name !== undefined || value.color !== undefined || value.modules !== undefined)
     .parse(req.body ?? {});
   // `modules` is COALESCEd on the parameter being null rather than on the
@@ -693,7 +694,7 @@ miscRouter.get('/records/:recordId/files', asyncHandler(async (req, res) => {
  */
 miscRouter.put('/records/:recordId/files/order', asyncHandler(async (req, res) => {
   const scope = getScope(req);
-  const input = z.object({ ids: z.array(z.string().uuid()).max(500) }).parse(req.body);
+  const input = z.object({ ids: z.array(z.guid()).max(500) }).parse(req.body);
 
   const record = await db.queryOne<{ module_name: string }>(
     `SELECT module_name FROM ipy_record WHERE id = $1 AND is_deleted = false`,
@@ -770,12 +771,12 @@ const workflowSchema = z.object({
   name: z.string().min(1),
   description: z.string().optional(),
   trigger: z.enum(WORKFLOW_TRIGGERS, {
-    errorMap: () => ({ message: `Unknown trigger. One of: ${WORKFLOW_TRIGGERS.join(', ')}` }),
+    error: () => `Unknown trigger. One of: ${WORKFLOW_TRIGGERS.join(', ')}`,
   }),
   watchFields: z.array(z.string()).default([]),
-  conditions: z.record(z.unknown()).default({ logic: 'AND', conditions: [] }),
+  conditions: z.record(z.string(), z.unknown()).default({ logic: 'AND', conditions: [] }),
   executionMode: z.enum(['always', 'once', 'once_until_false']).default('always'),
-  schedule: z.record(z.unknown()).nullable().optional(),
+  schedule: z.record(z.string(), z.unknown()).nullable().optional(),
   isActive: z.boolean().default(true),
   tasks: z.array(z.object({
     /*
@@ -794,7 +795,7 @@ const workflowSchema = z.object({
     delayMinutes: z.number().int().min(0).default(0),
     delayField: z.string().nullable().optional(),
     delayDirection: z.enum(['before', 'after']).nullable().optional(),
-    config: z.record(z.unknown()).default({}),
+    config: z.record(z.string(), z.unknown()).default({}),
     isActive: z.boolean().default(true),
   })).default([]),
 });
@@ -835,7 +836,7 @@ miscRouter.post('/workflows', asyncHandler(async (req, res) => {
 
 miscRouter.put('/workflows/:id', asyncHandler(async (req, res) => {
   await assertCapability(getUser(req), 'admin.workflows');
-  const input = workflowSchema.partial().parse(req.body);
+  const input = partialUpdate(workflowSchema).parse(req.body);
 
   await transaction(async (tx) => {
     const map: Record<string, string> = {
@@ -885,7 +886,7 @@ miscRouter.delete('/workflows/:id', asyncHandler(async (req, res) => {
 /** Dry-run a workflow's conditions against a record — no tasks execute. */
 miscRouter.post('/workflows/:id/test', asyncHandler(async (req, res) => {
   await assertCapability(getUser(req), 'admin.workflows');
-  const { recordId } = z.object({ recordId: z.string().uuid() }).parse(req.body);
+  const { recordId } = z.object({ recordId: z.guid() }).parse(req.body);
 
   const workflow = await db.queryOne<{ conditions: never; module: string; name: string }>(
     `SELECT w.conditions, m.name AS module, w.name FROM ipy_workflow w
@@ -948,10 +949,10 @@ miscRouter.post('/assignment-rules', asyncHandler(async (req, res) => {
   const input = z.object({
     module: z.string(),
     name: z.string().min(1),
-    conditions: z.record(z.unknown()).default({ logic: 'AND', conditions: [] }),
+    conditions: z.record(z.string(), z.unknown()).default({ logic: 'AND', conditions: [] }),
     strategy: z.enum(['round_robin', 'load_balanced', 'least_busy', 'specific_user', 'group', 'ai_best_fit', 'territory']),
-    targetUsers: z.array(z.string().uuid()).default([]),
-    targetGroupId: z.string().uuid().nullable().optional(),
+    targetUsers: z.array(z.guid()).default([]),
+    targetGroupId: z.guid().nullable().optional(),
     respectCapacity: z.boolean().default(true),
     sequence: z.number().int().default(0),
   }).parse(req.body);
@@ -1003,12 +1004,12 @@ miscRouter.post('/webforms', asyncHandler(async (req, res) => {
     fields: z.array(z.object({
       name: z.string(), label: z.string(), type: z.string().default('text'), required: z.boolean().default(false),
     })).default([]),
-    defaults: z.record(z.unknown()).default({}),
-    assignToUserId: z.string().uuid().nullable().optional(),
+    defaults: z.record(z.string(), z.unknown()).default({}),
+    assignToUserId: z.guid().nullable().optional(),
     redirectUrl: z.string().url().nullable().optional(),
     successMessage: z.string().optional(),
     allowedOrigins: z.array(z.string()).default([]),
-    notifyUserIds: z.array(z.string().uuid()).default([]),
+    notifyUserIds: z.array(z.guid()).default([]),
   }).parse(req.body);
 
   const module = await registry.requireModule(input.module);
@@ -1945,7 +1946,7 @@ miscRouter.post('/import/jobs/:id/duplicates/:rowId', asyncHandler(async (req, r
   const job = await ownedJob(req, req.params.id);
   const { action, fieldChoices } = z.object({
     action: z.enum(['merged', 'skipped', 'created']),
-    fieldChoices: z.record(z.enum(['incoming', 'existing'])).default({}),
+    fieldChoices: z.record(z.string(), z.enum(['incoming', 'existing'])).default({}),
   }).parse(req.body);
 
   res.json(await resolveDuplicate(
@@ -2077,9 +2078,9 @@ miscRouter.post('/import/:module/templates', asyncHandler(async (req, res) => {
   const body = z.object({
     name: z.string().trim().min(1).max(80),
     headers: z.array(z.string()).default([]),
-    mapping: z.record(z.string()).default({}),
-    staticValues: z.record(z.unknown()).default({}),
-    settings: z.record(z.unknown()).default({}),
+    mapping: z.record(z.string(), z.string()).default({}),
+    staticValues: z.record(z.string(), z.unknown()).default({}),
+    settings: z.record(z.string(), z.unknown()).default({}),
   }).parse(req.body);
 
   const row = await db.queryOne<{ id: string }>(
@@ -2137,7 +2138,7 @@ miscRouter.get('/contact-merges/archive/:key', blockApiKey, requireAdmin, asyncH
 miscRouter.post('/contact-merges/group', blockApiKey, requireAdmin, asyncHandler(async (req, res) => {
   const group = z.object({
     key: z.string().regex(/^[a-f0-9]{64}$/),
-    members: z.array(z.object({ id: z.string().uuid(), module: z.string(), updatedAt: z.string().datetime(), label: z.string() })).min(2).max(100),
+    members: z.array(z.object({ id: z.guid(), module: z.string(), updatedAt: z.string().datetime(), label: z.string() })).min(2).max(100),
   }).parse(req.body);
   res.json(await mergeContactGroup(getScope(req), group));
 }));
@@ -2145,9 +2146,9 @@ miscRouter.post('/contact-merges/group', blockApiKey, requireAdmin, asyncHandler
 miscRouter.post('/merge/:module', asyncHandler(async (req, res) => {
   const scope = getScope(req);
   const { primaryId, duplicateIds, fieldChoices } = z.object({
-    primaryId: z.string().uuid(),
-    duplicateIds: z.array(z.string().uuid()).min(1).max(10),
-    fieldChoices: z.record(z.string()).default({}),
+    primaryId: z.guid(),
+    duplicateIds: z.array(z.guid()).min(1).max(10),
+    fieldChoices: z.record(z.string(), z.string()).default({}),
   }).parse(req.body);
 
   for (const id of [primaryId, ...duplicateIds]) {

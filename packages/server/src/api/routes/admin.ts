@@ -1,6 +1,7 @@
 import { strongPassword } from '../../core/security/passwordPolicy.js';
 import { Router } from 'express';
 import { z } from 'zod';
+import { partialUpdate } from '../../utils/partialUpdate.js';
 import { CAPABILITIES, toE164 } from '@ipropy/shared';
 import { config } from '../../config.js';
 import { db, transaction } from '../../db/pool.js';
@@ -106,9 +107,9 @@ const userSchema = z.object({
   firstName: z.string().min(1),
   lastName: z.string().default(''),
   phone: z.string().optional(),
-  roleId: z.string().uuid().nullable().optional(),
-  profileId: z.string().uuid().nullable().optional(),
-  reportsTo: z.string().uuid().nullable().optional(),
+  roleId: z.guid().nullable().optional(),
+  profileId: z.guid().nullable().optional(),
+  reportsTo: z.guid().nullable().optional(),
   isAdmin: z.boolean().default(false),
   acceptsLeads: z.boolean().default(true),
   dailyLeadCap: z.number().int().positive().nullable().optional(),
@@ -153,7 +154,7 @@ adminRouter.post('/users', asyncHandler(async (req, res) => {
 
 adminRouter.patch('/users/:id', asyncHandler(async (req, res) => {
   await assertCapability(getUser(req), 'admin.users');
-  const input = userSchema.partial().omit({ password: true }).extend({
+  const input = partialUpdate(userSchema).omit({ password: true }).extend({
     isActive: z.boolean().optional(),
   }).parse(req.body);
 
@@ -269,7 +270,7 @@ adminRouter.post('/roles', asyncHandler(async (req, res) => {
   await assertCapability(getUser(req), 'admin.roles');
   const { name, parentId, description } = z.object({
     name: z.string().min(1),
-    parentId: z.string().uuid().nullable().optional(),
+    parentId: z.guid().nullable().optional(),
     description: z.string().optional(),
   }).parse(req.body);
 
@@ -322,7 +323,7 @@ adminRouter.patch('/roles/:id', asyncHandler(async (req, res) => {
   await assertCapability(getUser(req), 'admin.roles');
   const { name, parentId, description } = z.object({
     name: z.string().min(1).optional(),
-    parentId: z.string().uuid().nullable().optional(),
+    parentId: z.guid().nullable().optional(),
     description: z.string().optional(),
   }).parse(req.body);
 
@@ -436,7 +437,7 @@ adminRouter.post('/profiles', asyncHandler(async (req, res) => {
   const { name, description, cloneFrom } = z.object({
     name: z.string().min(1),
     description: z.string().optional(),
-    cloneFrom: z.string().uuid().optional(),
+    cloneFrom: z.guid().optional(),
   }).parse(req.body);
 
   const id = await transaction(async (tx) => {
@@ -468,7 +469,7 @@ adminRouter.post('/profiles', asyncHandler(async (req, res) => {
 adminRouter.put('/profiles/:id/permissions', asyncHandler(async (req, res) => {
   await assertCapability(getUser(req), 'admin.profiles');
   const { modulePermissions, fieldPermissions, capabilities } = z.object({
-    modulePermissions: z.record(z.object({
+    modulePermissions: z.record(z.string(), z.object({
       view: z.boolean(), create: z.boolean(), edit: z.boolean(),
       delete: z.boolean(), export: z.boolean(), import: z.boolean(),
     })).optional(),
@@ -554,7 +555,7 @@ adminRouter.post('/groups', asyncHandler(async (req, res) => {
     description: z.string().optional(),
     members: z.array(z.object({
       type: z.enum(['user', 'role', 'role_subordinates', 'group']),
-      id: z.string().uuid(),
+      id: z.guid(),
     })).default([]),
   }).parse(req.body);
 
@@ -579,7 +580,7 @@ adminRouter.put('/groups/:id/members', asyncHandler(async (req, res) => {
   const { members } = z.object({
     members: z.array(z.object({
       type: z.enum(['user', 'role', 'role_subordinates', 'group']),
-      id: z.string().uuid(),
+      id: z.guid(),
     })),
   }).parse(req.body);
 
@@ -626,7 +627,7 @@ adminRouter.get('/sharing', asyncHandler(async (_req, res) => {
 adminRouter.put('/sharing/defaults', asyncHandler(async (req, res) => {
   await assertCapability(getUser(req), 'admin.sharing');
   const { defaults } = z.object({
-    defaults: z.record(z.enum(['private', 'public_read', 'public_read_write', 'public_read_write_delete'])),
+    defaults: z.record(z.string(), z.enum(['private', 'public_read', 'public_read_write', 'public_read_write_delete'])),
   }).parse(req.body);
 
   await transaction(async (tx) => {
@@ -650,9 +651,9 @@ adminRouter.post('/sharing/rules', asyncHandler(async (req, res) => {
     module: z.string(),
     name: z.string().min(1),
     fromType: z.enum(['role', 'role_and_subordinates', 'group', 'user', 'all']),
-    fromId: z.string().uuid().nullable(),
+    fromId: z.guid().nullable(),
     toType: z.enum(['role', 'role_and_subordinates', 'group', 'user', 'all']),
-    toId: z.string().uuid().nullable(),
+    toId: z.guid().nullable(),
     access: z.enum(['read', 'read_write']).default('read'),
   }).parse(req.body);
 
@@ -787,7 +788,7 @@ adminRouter.get('/ai-models/catalogue', asyncHandler(async (req, res) => {
 adminRouter.put('/settings', asyncHandler(async (req, res) => {
   const user = getUser(req);
   await assertCapability(user, 'admin.access');
-  const { settings } = z.object({ settings: z.record(z.unknown()) }).parse(req.body);
+  const { settings } = z.object({ settings: z.record(z.string(), z.unknown()) }).parse(req.body);
 
   await transaction(async (tx) => {
     for (const [key, value] of Object.entries(settings)) {
@@ -839,7 +840,7 @@ adminRouter.get('/audit', asyncHandler(async (req, res) => {
   await assertCapability(getUser(req), 'admin.audit');
   const { module, userId, action, limit, offset } = z.object({
     module: z.string().optional(),
-    userId: z.string().uuid().optional(),
+    userId: z.guid().optional(),
     action: z.string().optional(),
     limit: z.coerce.number().int().max(500).default(100),
     offset: z.coerce.number().int().default(0),
@@ -951,8 +952,8 @@ adminRouter.get('/integrations/:provider', asyncHandler(async (req, res) => {
 adminRouter.put('/integrations/:provider', asyncHandler(async (req, res) => {
   await assertCapability(getUser(req), 'admin.integrations');
   const input = z.object({
-    config: z.record(z.string()).optional(),
-    credentials: z.record(z.string()).optional(),
+    config: z.record(z.string(), z.string()).optional(),
+    credentials: z.record(z.string(), z.string()).optional(),
     isActive: z.boolean().optional(),
   }).parse(req.body);
 

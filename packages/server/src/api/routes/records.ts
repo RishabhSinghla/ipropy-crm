@@ -128,7 +128,7 @@ recordsRouter.get('/:module/facet', asyncHandler(async (req, res) => {
     limit: z.coerce.number().int().min(1).max(50).optional(),
     context: z.string().max(20000).optional(),
   }).parse(req.query);
-  const parsedContext = context ? z.object({ view: z.string().uuid().optional(), search: z.string().max(500).optional(), filter: filterSchema.optional() }).parse(JSON.parse(context)) : undefined;
+  const parsedContext = context ? z.object({ view: z.guid().optional(), search: z.string().max(500).optional(), filter: filterSchema.optional() }).parse(JSON.parse(context)) : undefined;
   res.json(await fieldFacets(scope, req.params.module, field, { search, limit, context: parsedContext }));
 }));
 
@@ -197,7 +197,7 @@ recordsRouter.post('/:module/export', asyncHandler(async (req, res) => {
     format: z.enum(['csv', 'xlsx']).default('xlsx'),
     columns: z.array(z.object({ fieldId: z.string().regex(/^fld_[A-Za-z0-9]+$/), header: z.string().max(120).optional() })).max(200).optional(),
     filter: filterSchema.optional(),
-    selectedIds: z.array(z.string().uuid()).max(5000).optional(),
+    selectedIds: z.array(z.guid()).max(5000).optional(),
     sortBy: z.string().optional(),
     sortDir: z.enum(['asc', 'desc']).optional(),
   }).parse(req.body ?? {});
@@ -317,7 +317,7 @@ recordsRouter.delete('/:module/export/templates/:id', asyncHandler(async (req, r
 
 recordsRouter.post('/:module', asyncHandler(async (req, res) => {
   const scope = getScope(req);
-  const body = z.record(z.unknown()).parse(req.body ?? {});
+  const body = z.record(z.string(), z.unknown()).parse(req.body ?? {});
   const record = await recordService.createRecord(scope, req.params.module, body);
   res.status(201).json(record);
 }));
@@ -328,8 +328,8 @@ recordsRouter.post('/:module', asyncHandler(async (req, res) => {
 
 recordsRouter.post('/:module/check-duplicates', asyncHandler(async (req, res) => {
   const { values, excludeId } = z.object({
-    values: z.record(z.unknown()),
-    excludeId: z.string().uuid().optional(),
+    values: z.record(z.string(), z.unknown()),
+    excludeId: z.guid().optional(),
   }).parse(req.body);
   const mobile = await recordService.findMobileDuplicates(getScope(req), req.params.module, values, excludeId);
   const other = await recordService.findPossibleDuplicates(req.params.module, values, excludeId);
@@ -349,8 +349,8 @@ recordsRouter.post('/:module/mass-update', asyncHandler(async (req, res) => {
   const user = getUser(req);
   await assertCapability(user, 'records.mass_edit');
   const { ids, values, runWorkflows } = z.object({
-    ids: z.array(z.string().uuid()).min(1).max(500),
-    values: z.record(z.unknown()),
+    ids: z.array(z.guid()).min(1).max(500),
+    values: z.record(z.string(), z.unknown()),
     // Off unless asked for. See recordService.massUpdate for why a bulk tidy-up
     // that fires every new-lead automation is the failure, not the feature.
     runWorkflows: z.boolean().default(false),
@@ -369,11 +369,11 @@ recordsRouter.post('/:module/mass-update-all', asyncHandler(async (req, res) => 
   await assertModuleAccess(user, req.params.module, 'edit');
   const { query, values, runWorkflows } = z.object({
     query: z.object({
-      view: z.string().uuid().optional(),
+      view: z.guid().optional(),
       filter: z.unknown().optional(),
       search: z.string().optional(),
     }).passthrough(),
-    values: z.record(z.unknown()),
+    values: z.record(z.string(), z.unknown()),
     runWorkflows: z.boolean().default(false),
   }).parse(req.body);
   res.json(await recordService.massUpdateByQuery(
@@ -383,7 +383,7 @@ recordsRouter.post('/:module/mass-update-all', asyncHandler(async (req, res) => 
 recordsRouter.post('/:module/mass-delete', asyncHandler(async (req, res) => {
   const user = getUser(req);
   await assertCapability(user, 'records.mass_delete');
-  const { ids } = z.object({ ids: z.array(z.string().uuid()).min(1).max(500) }).parse(req.body);
+  const { ids } = z.object({ ids: z.array(z.guid()).min(1).max(500) }).parse(req.body);
   res.json(await recordService.massDelete(getScope(req), req.params.module, ids));
 }));
 
@@ -391,8 +391,8 @@ recordsRouter.post('/:module/transfer', asyncHandler(async (req, res) => {
   const user = getUser(req);
   await assertCapability(user, 'records.transfer_ownership');
   const { ids, ownerId, ownerType } = z.object({
-    ids: z.array(z.string().uuid()).min(1).max(1000),
-    ownerId: z.string().uuid(),
+    ids: z.array(z.guid()).min(1).max(1000),
+    ownerId: z.guid(),
     ownerType: z.enum(['user', 'group']).default('user'),
   }).parse(req.body);
   const count = await recordService.transferOwnership(getScope(req), req.params.module, ids, ownerId, ownerType);
@@ -406,7 +406,7 @@ recordsRouter.post('/:module/transfer-all', asyncHandler(async (req, res) => {
   await assertModuleAccess(user, req.params.module, 'edit');
   const { query, ownerId, ownerType } = z.object({
     query: z.object({}).passthrough(),
-    ownerId: z.string().uuid(),
+    ownerId: z.guid(),
     ownerType: z.enum(['user', 'group']).default('user'),
   }).parse(req.body);
   const ids = await recordService.idsForQuery(getScope(req), req.params.module, query as ListQuery);
@@ -467,13 +467,13 @@ recordsRouter.get('/:module/:id', asyncHandler(async (req, res) => {
 
 recordsRouter.patch('/:module/:id', asyncHandler(async (req, res) => {
   const scope = getScope(req);
-  const body = z.record(z.unknown()).parse(req.body ?? {});
+  const body = z.record(z.string(), z.unknown()).parse(req.body ?? {});
   res.json(await recordService.updateRecord(scope, req.params.module, req.params.id, body));
 }));
 
 recordsRouter.put('/:module/:id', asyncHandler(async (req, res) => {
   const scope = getScope(req);
-  const body = z.record(z.unknown()).parse(req.body ?? {});
+  const body = z.record(z.string(), z.unknown()).parse(req.body ?? {});
   res.json(await recordService.updateRecord(scope, req.params.module, req.params.id, body));
 }));
 
@@ -524,9 +524,9 @@ recordsRouter.post('/:module/:id/comments', asyncHandler(async (req, res) => {
 
   const { body, parentId, isPrivate, mentions } = z.object({
     body: z.string().min(1).max(10_000),
-    parentId: z.string().uuid().optional(),
+    parentId: z.guid().optional(),
     isPrivate: z.boolean().optional(),
-    mentions: z.array(z.string().uuid()).optional(),
+    mentions: z.array(z.guid()).optional(),
   }).parse(req.body);
 
   const row = await db.queryOne<{ id: string; created_at: string }>(
@@ -564,7 +564,7 @@ recordsRouter.patch('/:module/:id/comments/:commentId', asyncHandler(async (req,
 
   const { body, mentions } = z.object({
     body: z.string().min(1).max(10_000),
-    mentions: z.array(z.string().uuid()).optional(),
+    mentions: z.array(z.guid()).optional(),
   }).parse(req.body);
 
   const existing = await db.queryOne<{ user_id: string; body: string; mentions: unknown; edit_history: { body: string; at: string }[] }>(
@@ -674,7 +674,7 @@ recordsRouter.post('/:module/:id/related/:relation', asyncHandler(async (req, re
   const relation = await registry.getRelation(module, relationName);
   if (!relation) throw new NotFoundError(`Unknown related list '${relationName}'`);
 
-  const { targetId } = z.object({ targetId: z.string().uuid() }).parse(req.body);
+  const { targetId } = z.object({ targetId: z.guid() }).parse(req.body);
 
   if (relation.type === 'one_to_many' && relation.foreignField) {
     await recordService.updateRecord(scope, relation.targetModule, targetId, { [relation.foreignField]: id });
@@ -796,7 +796,7 @@ async function saveRecordTags(scope: ReturnType<typeof getScope>, module: string
 
 recordsRouter.post('/:module/mass-tags', asyncHandler(async (req, res) => {
   await assertCapability(getUser(req), 'records.mass_edit');
-  const { ids, query, tags } = z.object({ ids: z.array(z.string().uuid()).max(500).optional(), query: listSchema.optional(), tags: z.array(z.string().trim().min(1).max(40)).min(1).max(50) }).parse(req.body);
+  const { ids, query, tags } = z.object({ ids: z.array(z.guid()).max(500).optional(), query: listSchema.optional(), tags: z.array(z.string().trim().min(1).max(40)).min(1).max(50) }).parse(req.body);
   if ((!ids?.length && !query) || (ids && query)) throw new BadRequestError('Choose selected records or a filtered list');
   const targets = query ? await recordService.idsForQuery(getScope(req), req.params.module, query) : ids!;
   let updated = 0;
@@ -842,7 +842,7 @@ recordsRouter.post('/:module/:id/share', asyncHandler(async (req, res) => {
   const { subjects } = z.object({
     subjects: z.array(z.object({
       type: z.enum(['user', 'group', 'role']),
-      id: z.string().uuid(),
+      id: z.guid(),
       access: z.enum(['read', 'read_write']).default('read'),
     })),
   }).parse(req.body);

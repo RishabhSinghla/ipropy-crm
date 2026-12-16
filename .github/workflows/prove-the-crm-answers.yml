@@ -165,7 +165,6 @@ jobs:
             ask "the record itself"           "/api/records/leads/${LEAD}"
             ask "its timeline"                "/api/records/leads/${LEAD}/timeline"
             ask "its notes"                   "/api/records/leads/${LEAD}/comments"
-            ask "its matching units"          "/api/ai/match/leads/${LEAD}?limit=5"
           else
             echo "  skip  no lead to open"
           fi
