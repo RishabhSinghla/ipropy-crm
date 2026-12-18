@@ -1,6 +1,6 @@
 import type { JSX } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Check, Tag } from 'lucide-react';
+import { Check, Contact } from 'lucide-react';
 import type { FilterGroup } from '@ipropy/shared';
 import { api } from '../lib/api';
 import { cn } from '../lib/utils';
@@ -52,7 +52,7 @@ export function ContactTypeFilter({
         aria-pressed={on}
         data-testid="contact-type-filter"
       >
-        <Tag className="h-4 w-4" aria-hidden="true" />
+        <Contact className="h-4 w-4" aria-hidden="true" />
         <span className={RIBBON_ICON_LABEL}>Type</span>
       </button>
     )}>
