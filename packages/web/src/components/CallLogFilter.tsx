@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api';
 import { useCallDispositionOptions } from '../lib/callDispositions';
 import { cn } from '../lib/utils';
-import { ribbonIcon } from '../lib/ribbonChipShades';
+import { RIBBON_ICON_LABEL, ribbonIcon } from '../lib/ribbonChipShades';
 import { Dropdown } from './ui';
 import { AgentPicker } from './AgentPicker';
 import { dispositionIsOn, LAST_CALL_DISPOSITION, type DispositionPick } from './CallDispositionFilter';
@@ -52,6 +52,7 @@ export function CallLogFilter({
     <Dropdown align="right" className="w-72" trigger={(
       <button type="button" className={ribbonIcon('calllog', active)} aria-label="Call Log filter" title={active ? `Call Log — ${selectedText}` : 'Call Log'} aria-pressed={active} data-testid="call-log-filter">
         <PhoneCall className="h-4 w-4" aria-hidden="true" />
+        <span className={RIBBON_ICON_LABEL}>Call Log</span>
       </button>
     )}>
       {(close) => (

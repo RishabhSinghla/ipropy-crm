@@ -76,9 +76,12 @@ const ICON_ON: Partial<Record<RibbonChipKind, string>> = {
 
 export function ribbonIcon(kind: RibbonChipKind, on: boolean, extra?: string): string {
   return cn(
-    'inline-flex h-6 w-6 shrink-0 items-center justify-center border-b-2 bg-transparent p-0 transition-colors',
+    'inline-flex h-8 min-w-[2.25rem] shrink-0 flex-col items-center justify-center gap-0.5 border-b-2 bg-transparent px-0.5 py-0 transition-colors',
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-1 rounded-sm',
     on ? ICON_ON[kind] : cn('border-transparent', ICON_REST[kind]),
     extra,
   );
 }
+
+/** The tiny name under each right-hand ribbon icon (owner, 20 December 2026). */
+export const RIBBON_ICON_LABEL = 'text-[8px] font-semibold leading-none text-slate-700 dark:text-slate-300';

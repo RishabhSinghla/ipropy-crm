@@ -5,7 +5,7 @@ import { Clock3, Sparkles } from 'lucide-react';
 import type { FieldMeta, FilterGroup, ListQuery } from '@ipropy/shared';
 import { api } from '../lib/api';
 import { filterIcon } from '../lib/toolbarButton';
-import { ribbonIcon } from '../lib/ribbonChipShades';
+import { RIBBON_ICON_LABEL, ribbonIcon } from '../lib/ribbonChipShades';
 import { cn } from '../lib/utils';
 import { Dropdown } from './ui';
 import { AgentPicker } from './AgentPicker';
@@ -147,11 +147,12 @@ export function FollowUpQueue({
             {/* Icon only (owner, 9 December 2026), the third answer on this: icons on 1 October, the
                 word back on 3 October, icons again now. The name lives in the tooltip and the label. */}
             <Clock3 aria-hidden="true" className="h-4 w-4" />
+            <span className={RIBBON_ICON_LABEL}>Task</span>
             {/* Today's tasks only, so the team sees what is due without opening the panel. */}
             {counts.today > 0 && (
               <span
                 data-testid="task-today-count"
-                className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[9px] font-bold leading-none text-white ring-2 ring-white dark:ring-slate-900"
+                className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[9px] font-bold leading-none text-white ring-2 ring-white dark:ring-slate-900"
               >
                 {counts.today > 99 ? '99+' : counts.today}
               </span>

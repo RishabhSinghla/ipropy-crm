@@ -32,7 +32,7 @@ import RecordForm from '../components/RecordForm';
 import { FollowUpQueue, followUpFilters, type TaskQueue } from '../components/FollowUpQueue';
 import { AgentPicker } from '../components/AgentPicker';
 import { NO_DISPOSITION_PICK, type DispositionPick, LAST_CALL_DISPOSITION } from '../components/CallDispositionFilter';
-import { ribbonChip, ribbonCount, ribbonIcon } from '../lib/ribbonChipShades';
+import { RIBBON_ICON_LABEL, ribbonChip, ribbonCount, ribbonIcon } from '../lib/ribbonChipShades';
 import { TOOLBAR_ICON_SIZE, toolbarIcon } from '../lib/toolbarIcon';
 import { useOfflineMeta } from '../lib/useOfflineList';
 import { deliverFile } from '../lib/nativeActions';
@@ -948,7 +948,7 @@ export default function ListView(): JSX.Element {
       buttonClass={(on) => ribbonIcon('new', on)}
       countClass={(on) => ribbonCount(on)}
       testId="new-records-chip"
-      icon={<UserPlus className="h-4 w-4" aria-hidden="true" />}
+      icon={<><UserPlus className="h-4 w-4" aria-hidden="true" /><span className={RIBBON_ICON_LABEL}>New</span></>}
     />
   );
   const taskControl = taskQueuesEnabled ? (
@@ -983,6 +983,7 @@ export default function ListView(): JSX.Element {
           data-testid="ribbon-agent-filter"
         >
           <Users className="h-4 w-4" aria-hidden="true" />
+          <span className={RIBBON_ICON_LABEL}>Agent</span>
         </button>
       )}
     >
@@ -1082,12 +1083,13 @@ export default function ListView(): JSX.Element {
       trigger={(
         <button
           type="button"
-          className={cn(ribbonChip('list', Boolean(activeView && !activeView.isSystem), 'h-6 shrink-0 px-2 text-[10px]'), 'rounded-md')}
+          className={cn(ribbonChip('list', Boolean(activeView && !activeView.isSystem), 'h-8 shrink-0 flex-col justify-center gap-0 px-3 text-[10px] leading-tight'), 'rounded-md')}
           aria-label="Choose or manage lists"
           title={activeView?.name ?? `All ${meta.label}`}
           data-testid="list-picker"
         >
-          <span className="max-w-[9rem] truncate">List: {activeView?.name ?? `All ${meta.label}`}</span>
+          <span className="max-w-[9rem] truncate">{activeView?.name ?? `All ${meta.label}`}</span>
+          <span className="text-[9px] tabular-nums opacity-80">{data?.total?.toLocaleString('en-IN') ?? '—'}</span>
         </button>
       )}
     >

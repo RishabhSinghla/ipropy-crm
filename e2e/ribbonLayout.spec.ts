@@ -20,5 +20,5 @@ test('Contacts: stage boxes are one width and Agent / Type sit with the right-ha
   const [taskBox, typeBox, stageBox] = [await task.boundingBox(), await type.boundingBox(), await stages.last().boundingBox()];
   expect(typeBox!.x).toBeGreaterThan(stageBox!.x);
   expect(typeBox!.x).toBeLessThan(taskBox!.x);
-  expect((await type.innerText()).trim()).toBe('');
+  expect((await type.innerText()).trim()).toBe('Type');
 });
