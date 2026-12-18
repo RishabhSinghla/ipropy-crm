@@ -1,10 +1,10 @@
 import type { JSX } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Check, ChevronDown } from 'lucide-react';
+import { Check, Tag } from 'lucide-react';
 import type { FilterGroup } from '@ipropy/shared';
 import { api } from '../lib/api';
 import { cn } from '../lib/utils';
-import { ribbonChip } from '../lib/ribbonChipShades';
+import { ribbonIcon } from '../lib/ribbonChipShades';
 import { Dropdown } from './ui';
 
 /**
@@ -43,16 +43,16 @@ export function ContactTypeFilter({
   const toggle = (value: string): void => onPick(picked.includes(value) ? picked.filter((item) => item !== value) : [...picked, value]);
 
   return (
-    <Dropdown align="left" className="w-64" trigger={(
+    <Dropdown align="right" className="w-64" trigger={(
       <button
         type="button"
-        className={cn(ribbonChip('ctype', on, 'h-6 shrink-0 px-2 text-[10px]'), 'rounded-md')}
+        className={ribbonIcon('ctype', on)}
         aria-label="Filter by contact type"
+        title={on ? `Type: ${shownText}` : 'Type'}
         aria-pressed={on}
         data-testid="contact-type-filter"
       >
-        <span className="max-w-24 truncate">{shownText}</span>
-        <ChevronDown className="h-3 w-3 opacity-60" aria-hidden="true" />
+        <Tag className="h-4 w-4" aria-hidden="true" />
       </button>
     )}>
       {() => (

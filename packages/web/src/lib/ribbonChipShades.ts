@@ -62,12 +62,16 @@ const ICON_REST: Partial<Record<RibbonChipKind, string>> = {
   task: 'text-emerald-600 hover:text-emerald-800',
   calllog: 'text-sky-600 hover:text-sky-800',
   lost: 'text-rose-600 hover:text-rose-800',
+  agent: 'text-amber-700 hover:text-amber-900',
+  ctype: 'text-teal-600 hover:text-teal-800',
 };
 const ICON_ON: Partial<Record<RibbonChipKind, string>> = {
   new: 'text-indigo-800 border-indigo-800',
   task: 'text-emerald-800 border-emerald-800',
   calllog: 'text-sky-800 border-sky-800',
   lost: 'text-rose-800 border-rose-800',
+  agent: 'text-amber-900 border-amber-900',
+  ctype: 'text-teal-800 border-teal-800',
 };
 
 export function ribbonIcon(kind: RibbonChipKind, on: boolean, extra?: string): string {

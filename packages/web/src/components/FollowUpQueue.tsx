@@ -129,12 +129,12 @@ export function FollowUpQueue({
         trigger={
           <button
             type="button"
-            title="Task — the follow-ups waiting on you"
+            title={counts.today > 0 ? `Task — ${counts.today} due today` : 'Task — the follow-ups waiting on you'}
             aria-label="Task"
             /* One shape for every filter button on this row — see
                `lib/toolbarButton.ts`. Two idioms for "this one is on" is the
                toolbar reading as two toolbars. */
-            className={ribbonIcon('task', Boolean(active))}
+            className={ribbonIcon('task', Boolean(active), 'relative')}
           >
             {/* *"'Follow-ups' to Task"* — the owner's word for it, 28
                 September 2026. The field is still whatever the module calls
@@ -147,6 +147,15 @@ export function FollowUpQueue({
             {/* Icon only (owner, 9 December 2026), the third answer on this: icons on 1 October, the
                 word back on 3 October, icons again now. The name lives in the tooltip and the label. */}
             <Clock3 aria-hidden="true" className="h-4 w-4" />
+            {/* Today's tasks only, so the team sees what is due without opening the panel. */}
+            {counts.today > 0 && (
+              <span
+                data-testid="task-today-count"
+                className="absolute -right-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[9px] font-bold leading-none text-white ring-2 ring-white dark:ring-slate-900"
+              >
+                {counts.today > 99 ? '99+' : counts.today}
+              </span>
+            )}
           </button>
         }
       >

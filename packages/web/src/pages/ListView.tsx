@@ -971,19 +971,18 @@ export default function ListView(): JSX.Element {
     : 'Agent';
   const ribbonAgentControl = ownerField && (ribbonAgents as unknown[]).length > 1 ? (
     <Dropdown
-      align="left"
+      align="right"
       className="w-72"
       trigger={(
         <button
           type="button"
-          className={cn(ribbonChip('agent', Boolean(agentPick), 'h-6 shrink-0 px-2 text-[10px]'), 'rounded-md')}
+          className={ribbonIcon('agent', Boolean(agentPick))}
           aria-label="Filter ribbon by agent"
+          title={agentPick ? `Agent: ${ribbonAgentLabel}` : 'Agent'}
           aria-pressed={Boolean(agentPick)}
           data-testid="ribbon-agent-filter"
         >
-          <Users className="h-3 w-3" aria-hidden="true" />
-          <span className="max-w-20 truncate">{ribbonAgentLabel}</span>
-          <ChevronDown className="h-3 w-3 opacity-60" aria-hidden="true" />
+          <Users className="h-4 w-4" aria-hidden="true" />
         </button>
       )}
     >
@@ -1061,6 +1060,8 @@ export default function ListView(): JSX.Element {
   ) : null;
   const ribbonControls = (
     <div className="ml-auto flex shrink-0 items-center gap-2" role="group" aria-label="Record list controls">
+      {ribbonAgentControl}
+      {contactTypeControl}
       {newRecordsControl}
       {taskControl}
       {callLogControl}
@@ -1211,15 +1212,13 @@ export default function ListView(): JSX.Element {
           <div className="flex min-w-0 items-center justify-between gap-3 pb-0.5" role="group" aria-label="Filter by stage">
             <div className="flex min-w-0 flex-1 items-center gap-2">
             {listControl}
-            {ribbonAgentControl}
-            {contactTypeControl}
             <div className="flex min-w-0 items-center gap-0 overflow-x-auto" role="group" aria-label="Filter by stage options">
             <button
               type="button"
               aria-pressed={stagePick.length === 0}
               onClick={() => { setStagePick([]); setPage(1); }}
               className={cn(
-                'flex h-8 shrink-0 flex-col items-center justify-center px-2 pr-3 text-[10px] font-semibold leading-tight transition-colors',
+                'flex h-8 w-[5.5rem] shrink-0 flex-col items-center justify-center px-2 pr-3 text-[10px] font-semibold leading-tight transition-colors',
                 stagePick.length === 0
                   ? 'bg-slate-700 text-white'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300',
@@ -1246,12 +1245,12 @@ export default function ListView(): JSX.Element {
                     setPage(1);
                   }}
                   className={cn(
-                    'relative -ml-[6px] flex h-8 shrink-0 flex-col items-center justify-center pl-4 pr-3 text-[10px] leading-tight font-semibold transition-colors',
+                    'relative -ml-[6px] flex h-8 w-[5.5rem] shrink-0 flex-col items-center justify-center pl-4 pr-3 text-[10px] leading-tight font-semibold transition-colors',
                   selectedStage ? 'z-[1] text-white' : 'text-slate-800 hover:z-[1]',
                   )}
                   style={{ backgroundColor: selectedStage ? `color-mix(in srgb, ${color} 78%, #111827)` : `color-mix(in srgb, ${color} 12%, white)`, clipPath: 'polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%, 8px 50%)' }}
                 >
-                  <span className="max-w-[9rem] truncate">{option.label || option.value}</span>
+                  <span className="max-w-full truncate">{option.label || option.value}</span>
                   <span className={cn('text-[9px] tabular-nums', selectedStage ? 'text-white/80' : 'opacity-70')}>
                     {(stageCounts.get(option.value) ?? 0).toLocaleString('en-IN')}
                   </span>
