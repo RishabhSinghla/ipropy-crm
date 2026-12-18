@@ -40,3 +40,17 @@ test('Contacts: no All box, tag filter narrows to the tag, no agent picker in Ta
   await page.getByTestId('call-log-filter').click();
   await expect(page.getByText('Filter by agent')).toHaveCount(0);
 });
+
+test('Contacts: the Untagged row shows how many have no tag, and picking it lists exactly those', async ({ page }) => {
+  await page.goto('/leads');
+  await expect(page.getByTestId('tag-filter')).toBeVisible({ timeout: 30_000 });
+  await page.getByTestId('tag-filter').click();
+  const row = page.getByLabel('Tags').getByRole('button', { name: /^Untagged/ });
+  await expect(row).toContainText(/\d/);
+  const count = Number((await row.innerText()).replace(/\D/g, ''));
+  expect(count).toBeGreaterThan(0);
+  await row.click();
+  await expect(page.getByTestId('tag-filter')).toHaveAttribute('aria-pressed', 'true');
+  const shown = count.toLocaleString('en-IN');
+  await expect(page.getByText(new RegExp(`of ${shown} records|^${shown} records$`)).first()).toBeVisible({ timeout: 15_000 });
+});

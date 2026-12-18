@@ -41,7 +41,7 @@ import { ListPicker } from '../components/ListPicker';
 import { IpropyWorkspace } from '../components/IpropyWorkspace';
 import { CallLogFilter } from '../components/CallLogFilter';
 import { LostReasonFilter } from '../components/LostReasonFilter';
-import { TagFilter } from '../components/TagFilter';
+import { TagFilter, UNTAGGED_TAG } from '../components/TagFilter';
 import { ContactTypeFilter } from '../components/ContactTypeFilter';
 import { queueCardFields } from '../lib/queueCard';
 import { callQueueUrl } from '../lib/callQueueUrl';
@@ -49,6 +49,13 @@ import { useProgressiveDialer } from '../lib/progressiveDialer';
 import { NO_SORT_BY } from '../lib/listSort';
 
 const EMPTY_FILTER: FilterGroup = { logic: 'AND', conditions: [] };
+/** One tag, or (for the Untagged row) the records that carry no tag at all. */
+function tagCondition(tag: string) {
+  return tag === UNTAGGED_TAG
+    ? { field: 'record_tags', operator: 'is_empty' as const, value: null }
+    : { field: 'record_tags', operator: 'has_any' as const, value: [tag] };
+}
+
 export default function ListView(): JSX.Element {
   const { module: moduleName } = useParams<{ module: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -488,7 +495,7 @@ export default function ListView(): JSX.Element {
         : []),
       // `record_tags` is the builder's own name for the tags on a record; a tag
       // is not a field on the module, so it cannot be resolved as one.
-      ...(tagPick ? [{ field: 'record_tags', operator: 'has_any' as const, value: [tagPick] }] : []),
+      ...(tagPick ? [tagCondition(tagPick)] : []),
       ...(dispositionPick.never
         ? [{ field: LAST_CALL_DISPOSITION, operator: 'is_empty' as const }]
         : dispositionPick.outcomes.length
@@ -840,7 +847,7 @@ export default function ListView(): JSX.Element {
       ...(filter.logic === 'OR' && filter.conditions.length ? [filter] : filter.conditions),
       ...(taskQueue ? taskFilters[taskQueue].conditions : []),
       ...(stagePick.length && stageField ? [{ field: stageField.name, operator: 'in' as const, value: stagePick }] : []),
-      ...(tagPick ? [{ field: 'record_tags', operator: 'has_any' as const, value: [tagPick] }] : []),
+      ...(tagPick ? [tagCondition(tagPick)] : []),
       ...(lostPick && lostReasonField ? [{ field: lostReasonField.name, operator: 'in' as const, value: [lostPick] }] : []),
       ...(typePick.length && typeField ? [{ field: typeField.name, operator: 'in' as const, value: typePick }] : []),
     ],
@@ -1003,7 +1010,7 @@ export default function ListView(): JSX.Element {
       ...(taskQueue ? taskFilters[taskQueue].conditions : []),
       ...(stagePick.length && stageField ? [{ field: stageField.name, operator: 'in' as const, value: stagePick }] : []),
       ...(agentPick && ownerField ? [{ field: ownerField.name, operator: 'equals' as const, value: agentPick }] : []),
-      ...(tagPick ? [{ field: 'record_tags', operator: 'has_any' as const, value: [tagPick] }] : []),
+      ...(tagPick ? [tagCondition(tagPick)] : []),
       ...(typePick.length && typeField ? [{ field: typeField.name, operator: 'in' as const, value: typePick }] : []),
     ],
   };

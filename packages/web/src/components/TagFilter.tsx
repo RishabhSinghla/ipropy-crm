@@ -13,6 +13,9 @@ import { cn } from '../lib/utils';
 import { RIBBON_ICON_LABEL, ribbonIcon } from '../lib/ribbonChipShades';
 import { Dropdown } from './ui';
 
+/** Stands in for a tag name in `tagPick` and the `?tag=` address: "records with no tag at all". */
+export const UNTAGGED_TAG = '__untagged__';
+
 export function TagFilter({ module, picked, onPick }: {
   module: string;
   picked: string | null;
@@ -21,6 +24,15 @@ export function TagFilter({ module, picked, onPick }: {
   const { data: tags = [] } = useQuery({
     queryKey: ['tags-ribbon', module],
     queryFn: () => api.tags(module),
+    staleTime: 30_000,
+  });
+  const untagged = useQuery({
+    queryKey: ['tags-ribbon-untagged', module],
+    queryFn: () => api.list(module, {
+      page: 1,
+      pageSize: 1,
+      filter: { logic: 'AND', conditions: [{ field: 'record_tags', operator: 'is_empty', value: null }] },
+    }),
     staleTime: 30_000,
   });
   // Empty `modules` means every module; a tag offered elsewhere is not offered here.
@@ -36,7 +48,7 @@ export function TagFilter({ module, picked, onPick }: {
         type="button"
         className={ribbonIcon('tag', on)}
         aria-label="Filter by tag"
-        title={on ? `Tag: ${picked}` : 'Tag'}
+        title={on ? `Tag: ${picked === UNTAGGED_TAG ? 'Untagged' : picked}` : 'Tag'}
         aria-pressed={on}
         data-testid="tag-filter"
       >
@@ -54,6 +66,15 @@ export function TagFilter({ module, picked, onPick }: {
           >
             <span>All records</span>
             {!on && <Check className="h-3 w-3" />}
+          </button>
+          <button
+            type="button"
+            aria-pressed={picked === UNTAGGED_TAG}
+            onClick={() => { onPick(picked === UNTAGGED_TAG ? null : UNTAGGED_TAG); close(); }}
+            className={cn('flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800', picked === UNTAGGED_TAG && 'font-semibold text-brand-700 dark:text-brand-300')}
+          >
+            <span>Untagged</span>
+            <span className="flex items-center gap-2 text-muted">{untagged.data ? untagged.data.total.toLocaleString('en-IN') : ''}{picked === UNTAGGED_TAG && <Check className="h-3 w-3" />}</span>
           </button>
           {offered.length === 0 && <p className="px-2 py-2 text-muted">No tags used on this list yet.</p>}
           {offered.map((tag) => (
