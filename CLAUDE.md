@@ -3731,3 +3731,5 @@ Set 16 October 2026. Read before touching ads for this business.
 * **Ribbon, again (20 December 2026, owner's request).** The List chip reads just the list's name ("All Leads") with the record count stacked under it, as tall as a status box (`h-8`). Each right-hand icon (Agent, Type, New, Task, Call Log, Lost) has its one-word name under it in 8px (`RIBBON_ICON_LABEL`, a dark grey on purpose: the icon's own colour failed the contrast scan at that size). `ribbonIcon` buttons are `h-8` and a little wider to hold the word.
 
 * **Ribbon, third pass (21 December 2026, owner's request).** The List chip has square corners like the status boxes (`rounded-none`, same `h-8`); status names are 11px and the counts under them 8px (boxes `w-[5.75rem]`); the Contact Type icon is lucide `Contact` (an ID card), because the tag icon already means Tags.
+
+* **List chip alignment (21 December 2026).** The List chip sat 4px lower than the status boxes because an inline-flex button inside a block wrapper gets a line-height gap; it is `align-top` now and the row is `items-start`, so both start at the same y (measured: 60 and 60, both 32 tall).

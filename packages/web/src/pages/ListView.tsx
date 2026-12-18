@@ -1083,7 +1083,7 @@ export default function ListView(): JSX.Element {
       trigger={(
         <button
           type="button"
-          className={cn(ribbonChip('list', Boolean(activeView && !activeView.isSystem), 'h-8 shrink-0 flex-col justify-center gap-0 px-3 text-[11px] leading-tight'), 'rounded-none')}
+          className={cn(ribbonChip('list', Boolean(activeView && !activeView.isSystem), 'align-top h-8 shrink-0 flex-col justify-center gap-0 px-3 text-[11px] leading-tight'), 'rounded-none')}
           aria-label="Choose or manage lists"
           title={activeView?.name ?? `All ${meta.label}`}
           data-testid="list-picker"
@@ -1212,7 +1212,7 @@ export default function ListView(): JSX.Element {
           className="shrink-0 border-b border-slate-200 bg-white px-2 py-1 sm:px-3 dark:border-slate-800 dark:bg-slate-900"
         >
           <div className="flex min-w-0 items-center justify-between gap-3 pb-0.5" role="group" aria-label="Filter by stage">
-            <div className="flex min-w-0 flex-1 items-center gap-2">
+            <div className="flex min-w-0 flex-1 items-start gap-1.5">
             {listControl}
             <div className="flex min-w-0 items-center gap-0 overflow-x-auto" role="group" aria-label="Filter by stage options">
             <button
