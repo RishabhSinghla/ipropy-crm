@@ -7,7 +7,6 @@ import { useCallDispositionOptions } from '../lib/callDispositions';
 import { cn } from '../lib/utils';
 import { RIBBON_ICON_LABEL, ribbonIcon } from '../lib/ribbonChipShades';
 import { Dropdown } from './ui';
-import { AgentPicker } from './AgentPicker';
 import { dispositionIsOn, LAST_CALL_DISPOSITION, type DispositionPick } from './CallDispositionFilter';
 
 /** Agent and call outcome filters, available directly from the list ribbon. */
@@ -57,7 +56,6 @@ export function CallLogFilter({
     )}>
       {(close) => (
         <div className="max-h-[min(70vh,28rem)] overflow-y-auto p-2 text-xs" aria-label="Call Log filters">
-          <AgentPicker moduleName={module} agent={agent} onPickAgent={onAgent} />
           <div className="flex items-center justify-between px-1 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted">
             <span>Call disposition</span>
             {(dispositionIsOn(disposition) || agent) && <button type="button" className="normal-case text-brand-700 hover:underline" onClick={() => { onDisposition({ outcomes: [], never: false }); onAgent(null); }}>Clear all</button>}

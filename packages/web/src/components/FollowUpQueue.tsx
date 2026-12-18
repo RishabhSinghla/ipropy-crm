@@ -8,7 +8,6 @@ import { filterIcon } from '../lib/toolbarButton';
 import { RIBBON_ICON_LABEL, ribbonIcon } from '../lib/ribbonChipShades';
 import { cn } from '../lib/utils';
 import { Dropdown } from './ui';
-import { AgentPicker } from './AgentPicker';
 
 export type TaskQueue = 'pending' | 'today' | 'tomorrow' | 'upcoming' | 'week' | 'month';
 
@@ -84,7 +83,7 @@ const QUEUE_LABEL: Record<TaskQueue, string> = {
 };
 
 export function FollowUpQueue({
-  moduleName, fieldName, viewId, fieldMap, active, onPick, ownerField, agent, onPickAgent,
+  moduleName, fieldName, viewId, fieldMap, active, onPick, ownerField, agent,
 }: {
   moduleName: string;
   fieldName: string;
@@ -96,7 +95,6 @@ export function FollowUpQueue({
   ownerField: string | null;
   /** The list's own agent choice — the same one the Status panel sets. */
   agent: string | null;
-  onPickAgent: (userId: string | null) => void;
 }): JSX.Element {
   const scope = ownerField && agent ? { field: ownerField, userId: agent } : null;
   const filters = followUpFiltersFor(fieldName, scope);
@@ -171,7 +169,6 @@ export function FollowUpQueue({
             total={total}
             active={active}
             onPick={(queue) => { onPick(queue); close(); }}
-            agentPicker={ownerField ? <AgentPicker moduleName={moduleName} agent={agent} onPickAgent={onPickAgent} /> : null}
           />
         )}
       </Dropdown>
@@ -194,7 +191,7 @@ export function FollowUpQueue({
 
 /** Mounted only while the panel is open, so its queries cost nothing when it is shut. */
 function QueuePanel({
-  moduleName, fieldName, viewId, filters, counts, total, active, onPick, agentPicker,
+  moduleName, fieldName, viewId, filters, counts, total, active, onPick,
 }: {
   moduleName: string;
   fieldName: string;
@@ -205,7 +202,6 @@ function QueuePanel({
   total: number;
   active: TaskQueue | null;
   onPick: (queue: TaskQueue | null) => void;
-  agentPicker: JSX.Element | null;
 }): JSX.Element {
   const navigate = useNavigate();
 
@@ -268,7 +264,6 @@ function QueuePanel({
         </button>
       </div>
 
-      {agentPicker && <div className="px-2 pt-2">{agentPicker}</div>}
 
       <div className="grid grid-cols-3 gap-2 border-b border-slate-100 p-3 dark:border-slate-800">
         {CARDS.map((card) => {

@@ -15,7 +15,7 @@ import { toolbarButton, toolbarCount } from './toolbarButton';
 
 export const DARK_RIBBON_CHIP_SHADES = true;
 
-export type RibbonChipKind = 'new' | 'task' | 'calllog' | 'lost' | 'list' | 'agent' | 'ctype';
+export type RibbonChipKind = 'new' | 'task' | 'calllog' | 'lost' | 'list' | 'agent' | 'ctype' | 'tag';
 
 // Resting = a dark shade; on = one step darker, with a ring so it still reads as chosen.
 const REST: Record<RibbonChipKind, string> = {
@@ -26,6 +26,7 @@ const REST: Record<RibbonChipKind, string> = {
   list: 'border-violet-800 bg-violet-700 text-white hover:bg-violet-800',
   agent: 'border-amber-900 bg-amber-800 text-white hover:bg-amber-900',
   ctype: 'border-teal-800 bg-teal-700 text-white hover:bg-teal-800',
+  tag: 'border-fuchsia-800 bg-fuchsia-700 text-white hover:bg-fuchsia-800',
 };
 const ON: Record<RibbonChipKind, string> = {
   new: 'border-indigo-950 bg-indigo-900 text-white ring-2 ring-indigo-300 hover:bg-indigo-900',
@@ -35,6 +36,7 @@ const ON: Record<RibbonChipKind, string> = {
   list: 'border-violet-950 bg-violet-900 text-white ring-2 ring-violet-300 hover:bg-violet-900',
   agent: 'border-amber-950 bg-amber-950 text-white ring-2 ring-amber-300 hover:bg-amber-950',
   ctype: 'border-teal-950 bg-teal-900 text-white ring-2 ring-teal-300 hover:bg-teal-900',
+  tag: 'border-fuchsia-950 bg-fuchsia-900 text-white ring-2 ring-fuchsia-300 hover:bg-fuchsia-900',
 };
 
 /** A ribbon chip's class list. With the trial off it is exactly the old button. */
@@ -64,6 +66,7 @@ const ICON_REST: Partial<Record<RibbonChipKind, string>> = {
   lost: 'text-rose-600 hover:text-rose-800',
   agent: 'text-amber-700 hover:text-amber-900',
   ctype: 'text-teal-600 hover:text-teal-800',
+  tag: 'text-fuchsia-600 hover:text-fuchsia-800',
 };
 const ICON_ON: Partial<Record<RibbonChipKind, string>> = {
   new: 'text-indigo-800 border-indigo-800',
@@ -72,6 +75,7 @@ const ICON_ON: Partial<Record<RibbonChipKind, string>> = {
   lost: 'text-rose-800 border-rose-800',
   agent: 'text-amber-900 border-amber-900',
   ctype: 'text-teal-800 border-teal-800',
+  tag: 'text-fuchsia-800 border-fuchsia-800',
 };
 
 export function ribbonIcon(kind: RibbonChipKind, on: boolean, extra?: string): string {

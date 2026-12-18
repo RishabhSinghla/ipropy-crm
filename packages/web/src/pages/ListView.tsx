@@ -41,6 +41,7 @@ import { ListPicker } from '../components/ListPicker';
 import { IpropyWorkspace } from '../components/IpropyWorkspace';
 import { CallLogFilter } from '../components/CallLogFilter';
 import { LostReasonFilter } from '../components/LostReasonFilter';
+import { TagFilter } from '../components/TagFilter';
 import { ContactTypeFilter } from '../components/ContactTypeFilter';
 import { queueCardFields } from '../lib/queueCard';
 import { callQueueUrl } from '../lib/callQueueUrl';
@@ -442,9 +443,6 @@ export default function ListView(): JSX.Element {
     refetchInterval: 120_000,
   });
   const stageCounts = new Map((stageFacet.data?.values ?? []).map((row) => [row.value, row.count]));
-  const stageTotal = stageFacet.data
-    ? [...stageCounts.values()].reduce((total, count) => total + count, 0) + (stageFacet.data.blank ?? 0)
-    : undefined;
   // Next Follow-up is the CRM's task field. These are deliberately not saved
   // views: every person gets the same obvious work queues without an admin
   // having to create or maintain three more views for each module.
@@ -961,7 +959,6 @@ export default function ListView(): JSX.Element {
       onPick={(queue) => { setTaskQueue(queue); setPage(1); }}
       ownerField={ownerField?.name ?? null}
       agent={agentPick}
-      onPickAgent={(userId) => { setAgentPick(userId); setPage(1); }}
     />
   ) : null;
   const selectedRibbonAgent = (ribbonAgents as { id?: unknown; fullName?: unknown }[])
@@ -1030,6 +1027,9 @@ export default function ListView(): JSX.Element {
       onPick={(values) => { setTypePick(values); setPage(1); }}
     />
   ) : null;
+  const tagControl = meta ? (
+    <TagFilter module={meta.name} picked={tagPick} onPick={(name) => { setTagPick(name); setPage(1); }} />
+  ) : null;
   const callLogFilterWithLost: FilterGroup = lostPick && lostReasonField
     ? { logic: 'AND', conditions: [...callLogBaseFilter.conditions, { field: lostReasonField.name, operator: 'in' as const, value: [lostPick] }] }
     : callLogBaseFilter;
@@ -1063,6 +1063,7 @@ export default function ListView(): JSX.Element {
     <div className="ml-auto flex shrink-0 items-center gap-2" role="group" aria-label="Record list controls">
       {ribbonAgentControl}
       {contactTypeControl}
+      {tagControl}
       {newRecordsControl}
       {taskControl}
       {callLogControl}
@@ -1215,23 +1216,6 @@ export default function ListView(): JSX.Element {
             <div className="flex min-w-0 flex-1 items-start gap-1.5">
             {listControl}
             <div className="flex min-w-0 items-center gap-0 overflow-x-auto" role="group" aria-label="Filter by stage options">
-            <button
-              type="button"
-              aria-pressed={stagePick.length === 0}
-              onClick={() => { setStagePick([]); setPage(1); }}
-              className={cn(
-                'flex h-8 w-[5.75rem] shrink-0 flex-col items-center justify-center px-2 pr-3 text-[11px] font-semibold leading-tight transition-colors',
-                stagePick.length === 0
-                  ? 'bg-slate-700 text-white'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300',
-              )}
-              style={{ clipPath: 'polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%)' }}
-            >
-              <span>All</span>
-              <span className={cn('text-[8px] tabular-nums', stagePick.length === 0 ? 'text-white/80' : 'text-slate-500 dark:text-slate-400')}>
-                {stageTotal?.toLocaleString('en-IN') ?? '—'}
-              </span>
-            </button>
             {(stageField.options ?? []).map((option) => {
               const selectedStage = stagePick.includes(option.value);
               const color = option.color || 'var(--brand-600)';
