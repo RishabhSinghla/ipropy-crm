@@ -13,21 +13,21 @@
  */
 import { type FilterCondition, type FilterGroup, isFilterGroup } from '@ipropy/shared';
 
-export type CreatedWhen = 'today' | 'yesterday' | 'this_week' | 'this_month';
+export type CreatedWhen = 'today' | 'yesterday' | 'last_7_days' | 'last_30_days';
 export type VisitWhen = 'today' | 'tomorrow' | 'overdue' | 'upcoming';
 
 export const CREATED_CHOICES: { key: CreatedWhen; label: string }[] = [
   { key: 'today', label: 'Today' },
   { key: 'yesterday', label: 'Yesterday' },
-  { key: 'this_week', label: 'This week' },
-  { key: 'this_month', label: 'This month' },
+  { key: 'last_7_days', label: 'Last 7 days' },
+  { key: 'last_30_days', label: 'Last 30 days' },
 ];
 
 /** The field the New chip reads. Every record has it. */
 export const CREATED_FIELD = 'created_at';
 
 /** The operators a chip writes, so it only ever takes back its own conditions. */
-const CHIP_OPERATORS = new Set(['today', 'tomorrow', 'yesterday', 'this_week', 'this_month', 'less_than', 'greater_than', 'is_not_empty']);
+const CHIP_OPERATORS = new Set(['today', 'tomorrow', 'yesterday', 'this_week', 'this_month', 'last_n_days', 'less_than', 'greater_than', 'is_not_empty']);
 
 /**
  * What one choice means as conditions on a field. `today` is the calendar day
@@ -39,6 +39,9 @@ export function choiceConditions(field: string, when: CreatedWhen | VisitWhen, t
     return [{ field, operator: 'is_not_empty' }, { field, operator: 'less_than', value: today }];
   }
   if (when === 'upcoming') return [{ field, operator: 'greater_than', value: today }];
+  // Back from this moment to today, not the calendar week or month: 22 December 2026, owner.
+  if (when === 'last_7_days') return [{ field, operator: 'last_n_days', value: 7 }];
+  if (when === 'last_30_days') return [{ field, operator: 'last_n_days', value: 30 }];
   return [{ field, operator: when }];
 }
 
@@ -49,6 +52,7 @@ export function chosenWhen<T extends string>(filter: FilterGroup, field: string,
     let when: string = item.operator;
     if (item.operator === 'less_than') when = 'overdue';
     if (item.operator === 'greater_than') when = 'upcoming';
+    if (item.operator === 'last_n_days') when = item.value === 7 ? 'last_7_days' : item.value === 30 ? 'last_30_days' : '';
     if ((keys as readonly string[]).includes(when)) return when as T;
   }
   return null;

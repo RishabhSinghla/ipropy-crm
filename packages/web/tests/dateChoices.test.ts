@@ -10,7 +10,7 @@ const owner = { field: 'owner_id', operator: 'equals' as const, value: 'u1' };
 describe('what each choice asks', () => {
   it('asks the calendar operators directly', () => {
     expect(choiceConditions('created_at', 'yesterday', TODAY)).toEqual([{ field: 'created_at', operator: 'yesterday' }]);
-    expect(choiceConditions('created_at', 'this_month', TODAY)).toEqual([{ field: 'created_at', operator: 'this_month' }]);
+    expect(choiceConditions('created_at', 'last_30_days', TODAY)).toEqual([{ field: 'created_at', operator: 'last_n_days', value: 30 }]);
   });
 
   it('counts a visit as overdue only when a date was set and has passed', () => {
@@ -19,6 +19,18 @@ describe('what each choice asks', () => {
       { field: 'visit_on', operator: 'less_than', value: TODAY },
     ]);
     expect(choiceConditions('visit_on', 'upcoming', TODAY)).toEqual([{ field: 'visit_on', operator: 'greater_than', value: TODAY }]);
+  });
+});
+
+describe('the rolling windows', () => {
+  const KEYS = ['today', 'yesterday', 'last_7_days', 'last_30_days'] as const;
+  it('reads one week and one month back from now, and reads them back again', () => {
+    const week = withChoice({ logic: 'AND', conditions: [] }, 'created_at', choiceConditions('created_at', 'last_7_days', TODAY));
+    expect(chosenWhen(week, 'created_at', KEYS)).toBe('last_7_days');
+    const month = withChoice(week, 'created_at', choiceConditions('created_at', 'last_30_days', TODAY));
+    expect(month.conditions).toEqual([{ field: 'created_at', operator: 'last_n_days', value: 30 }]);
+    expect(chosenWhen(month, 'created_at', KEYS)).toBe('last_30_days');
+    expect(withoutChoice(month, 'created_at').conditions).toEqual([]);
   });
 });
 
@@ -40,7 +52,7 @@ describe('switching between choices', () => {
   it('never touches another field', () => {
     const both = withChoice(
       withChoice({ logic: 'AND', conditions: [] }, 'visit_on', choiceConditions('visit_on', 'today', TODAY)),
-      'created_at', choiceConditions('created_at', 'this_week', TODAY),
+      'created_at', choiceConditions('created_at', 'last_7_days', TODAY),
     );
     expect(chosenWhen(both, 'visit_on', VISIT_KEYS)).toBe('today');
     expect(withoutChoice(both, 'created_at').conditions).toEqual([{ field: 'visit_on', operator: 'today' }]);

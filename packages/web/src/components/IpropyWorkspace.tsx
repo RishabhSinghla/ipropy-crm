@@ -56,6 +56,13 @@ import { ProgressiveDialerPanel } from './ProgressiveDialerPanel';
   always called itself ("Write a note…"), and one thing with two names is one
   thing a rep has to learn twice.
 */
+/**
+ * The Comments entry also lists the calls, in time order (22 December 2026, the owner's trial: *"merge call log in
+ * comment timeline … i want to see how comfortable this is for my agents"*). The Calls entry is unchanged. Set to
+ * `false` to put Comments back to notes only.
+ */
+const CALLS_IN_COMMENTS = true;
+
 const STREAM_LABEL: Record<'comment' | 'audit', string> = {
   comment: 'Comments',
   audit: 'Changes',
@@ -1210,7 +1217,7 @@ export function IpropyWorkspace({
                 row named Calls and Files a second time, two rows apart,
                 meaning something different each time.
               */}
-              <ActivityFeed module={module.name} recordId={active.id} customerName={active.label} find={findText} filter={streamKind ?? 'all'} />
+              <ActivityFeed module={module.name} recordId={active.id} customerName={active.label} find={findText} filter={streamKind === 'comment' && CALLS_IN_COMMENTS ? 'comment_call' : streamKind ?? 'all'} />
               <NoteComposer module={module.name} recordId={active.id} look="dock" />
             </>
           )}

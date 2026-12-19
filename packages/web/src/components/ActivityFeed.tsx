@@ -29,16 +29,23 @@ const FEED_FILTERS = [
   { key: 'call', label: 'Calls' },
   { key: 'audit', label: 'Status changes' },
 ] as const;
-type FeedFilter = typeof FEED_FILTERS[number]['key'] | 'message' | 'attachment';
+type FeedFilter = typeof FEED_FILTERS[number]['key'] | 'message' | 'attachment' | 'comment_call';
 
 /** The server's page of history. More than this reads as "60+" on the tab. */
 export const FEED_LIMIT = 60;
+
+/** `comment_call` is the Comments entry with the call log folded in (22 December 2026, a trial). */
+function kindsFor(filter: FeedFilter): string[] | undefined {
+  if (filter === 'all') return undefined;
+  if (filter === 'comment_call') return ['comment', 'call'];
+  return [filter];
+}
 
 /** The same question the tab badge asks, so the badge and the stream share one request. */
 export function useActivityEntries(module: string, recordId: string, filter: FeedFilter = 'all') {
   return useQuery({
     queryKey: ['timeline', module, recordId, filter],
-    queryFn: () => api.timeline(module, recordId, filter === 'all' ? undefined : [filter]),
+    queryFn: () => api.timeline(module, recordId, kindsFor(filter)),
     enabled: Boolean(recordId),
     staleTime: 15_000,
   });
