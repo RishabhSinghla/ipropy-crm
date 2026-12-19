@@ -61,7 +61,8 @@ test('designer tab and header settings persist and render in the split view', as
     // The tab is available in the live workspace. Menu order may have a
     // separate per-agent override, so verify the designer's saved order in its
     // own control after confirming the tab renders here.
-    await expect(nav.getByRole('button', { name: /^Calls/ })).toBeVisible();
+    // Calls have no tab of their own any more: they are listed inside Comments.
+    await expect(nav.getByRole('button', { name: /^Calls/ })).toHaveCount(0);
     // Pinned facts sit at the top of the right pane now, not in the header.
     await expect(page.getByTestId('record-inspector')).toContainText(added, { ignoreCase: true });
 

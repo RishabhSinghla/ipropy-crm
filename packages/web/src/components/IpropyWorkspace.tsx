@@ -505,7 +505,8 @@ export function IpropyWorkspace({
   const [savedMenu, setSavedMenu] = useState<MenuKey[] | null>(() => loadRecordMenu(module.name));
   useEffect(() => { setSavedMenu(loadRecordMenu(module.name)); }, [module.name]);
   const availableMenu = useMemo<MenuKey[]>(
-    () => [...tabs.filter((item) => item.key !== 'timeline' && !(module.name === 'associates' && item.key.startsWith('deals_'))).map((item) => item.key as MenuKey), 'comment', 'audit'],
+    // 'calls' is not offered: calls are listed inside Comments (CALLS_IN_COMMENTS, owner 19 December 2026).
+    () => [...tabs.filter((item) => item.key !== 'timeline' && (item.key !== 'calls' || !CALLS_IN_COMMENTS) && !(module.name === 'associates' && item.key.startsWith('deals_'))).map((item) => item.key as MenuKey), 'comment', 'audit'],
     [tabs, module.name],
   );
   const menuOrder = useMemo(() => arrangeRecordMenu(availableMenu, savedMenu), [availableMenu, savedMenu]);

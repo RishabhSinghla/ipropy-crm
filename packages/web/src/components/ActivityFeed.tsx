@@ -428,26 +428,17 @@ function CallCard({ entry, time }: { entry: TimelineEntry; time: string }): JSX.
   const callId = typeof entry.meta.callId === 'string' ? entry.meta.callId : null;
   const hasRecording = Boolean(entry.meta.recordingUrl) && callId;
   return (
-    <div className="w-full rounded-xl border border-slate-200 bg-white p-3 text-left shadow-xs">
-      <div className="flex items-start gap-3">
-        <Avatar name={String(entry.actorName ?? 'Call')} size={28} className="shrink-0" />
-        <span className={cn(
-          'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
-          direction === 'missed' ? 'bg-red-50 text-red-600 dark:bg-red-950 dark:text-red-300' : 'bg-indigo-50 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-300',
-        )}>
-          <Icon className="h-4 w-4" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="flex min-w-0 items-center gap-1.5 text-xs">
-            <strong className="min-w-0 truncate text-slate-900">{entry.actorName ?? 'Team member'}</strong>
-            <span className="shrink-0 text-muted">· {entry.title}</span>
-            <span className="ml-auto shrink-0 text-muted">{time}</span>
-          </span>
-          {entry.body && <span className="block truncate text-[11px] text-slate-600 dark:text-slate-300">{entry.body}</span>}
-        </span>
+    // Kept as small as a comment: one line, no second avatar, no big icon tile (owner, 19 December 2026).
+    <div className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-left shadow-xs">
+      <div className="flex min-w-0 items-center gap-1.5 text-[11px]">
+        <Icon className={cn('h-3 w-3 shrink-0', direction === 'missed' ? 'text-red-600 dark:text-red-300' : 'text-indigo-600 dark:text-indigo-300')} />
+        <strong className="min-w-0 truncate text-slate-900">{entry.actorName ?? 'Team member'}</strong>
+        <span className="shrink-0 text-muted">· {entry.title}</span>
+        <span className="ml-auto shrink-0 text-muted">{time}</span>
       </div>
+      {entry.body && <span className="block truncate text-[11px] text-slate-600 dark:text-slate-300">{entry.body}</span>}
       {/* Loaded only when somebody presses play — a day of recordings is megabytes. */}
-      {hasRecording && <audio className="mt-2 h-8 w-full" controls preload="none" src={api.recordingUrl(callId!)} />}
+      {hasRecording && <audio className="mt-1 h-7 w-full" controls preload="none" src={api.recordingUrl(callId!)} />}
     </div>
   );
 }
