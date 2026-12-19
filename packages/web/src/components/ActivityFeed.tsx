@@ -429,7 +429,9 @@ function CallCard({ entry, time }: { entry: TimelineEntry; time: string }): JSX.
   const hasRecording = Boolean(entry.meta.recordingUrl) && callId;
   return (
     // Kept as small as a comment: one line, no second avatar, no big icon tile (owner, 19 December 2026).
-    <div className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-left shadow-xs">
+    // Pinned to the left and only as wide as it needs, so it reads apart from a comment, which sits on the right (owner, 19 December 2026).
+    <div className="flex w-full justify-start">
+    <div className="min-w-[14rem] max-w-[min(70%,32rem)] rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-left shadow-xs">
       <div className="flex min-w-0 items-center gap-1.5 text-[11px]">
         <Icon className={cn('h-3 w-3 shrink-0', direction === 'missed' ? 'text-red-600 dark:text-red-300' : 'text-indigo-600 dark:text-indigo-300')} />
         <strong className="min-w-0 truncate text-slate-900">{entry.actorName ?? 'Team member'}</strong>
@@ -439,6 +441,7 @@ function CallCard({ entry, time }: { entry: TimelineEntry; time: string }): JSX.
       {entry.body && <span className="block truncate text-[11px] text-slate-600 dark:text-slate-300">{entry.body}</span>}
       {/* Loaded only when somebody presses play — a day of recordings is megabytes. */}
       {hasRecording && <audio className="mt-1 h-7 w-full" controls preload="none" src={api.recordingUrl(callId!)} />}
+    </div>
     </div>
   );
 }
