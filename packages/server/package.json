@@ -13,6 +13,7 @@
     "check:prod": "tsx src/checkProdConfig.ts",
     "picklists:align": "tsx src/scripts/alignPicklistValues.ts",
     "picklists:remove": "tsx src/scripts/removePicklistValue.ts",
+    "picklists:merge": "tsx src/scripts/mergePicklistValues.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
