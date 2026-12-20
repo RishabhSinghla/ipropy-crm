@@ -1,0 +1,35 @@
+# Owner's request, 20 Dec 2026: blank every overdue follow-up date on Inventories and Associates (Contacts untouched).
+# Type "apply" to write; anything else only counts. Old dates are kept in ipy_cleared_followup.
+name: Clear overdue follow-ups
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: 'Type apply to write. Anything else only counts.'
+        default: look
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build -w @ipropy/shared
+      - run: npm run build -w @ipropy/mcp
+      - name: Count, then write if told to
+        env:
+          DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+          APPLY: ${{ inputs.apply }}
+        run: |
+          FLAG=""
+          if [ "$APPLY" = "apply" ]; then FLAG="--apply"; fi
+          npm run followups:clear -w @ipropy/server -- properties associates $FLAG
