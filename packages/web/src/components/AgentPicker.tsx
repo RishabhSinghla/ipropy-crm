@@ -48,9 +48,9 @@ export function AgentPicker({ agent, onPickAgent, moduleName, counts }: {
           All
         </button>
       </div>
-      {/* Two rows of agents, then it scrolls — every agent is reachable, but
-          nine people as three rows of chips pushed the list below off screen. */}
-      <div className="grid max-h-[3.4rem] grid-cols-2 gap-1 overflow-y-auto">
+      {/* Every agent at once, no scrollbar (owner, 20 December 2026): a panel that
+          scrolls hides the people you came to pick. */}
+      <div className="grid grid-cols-2 gap-1">
         {users.map((user) => {
           const mine = agent === user.id;
           return (

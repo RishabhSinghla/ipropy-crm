@@ -22,3 +22,13 @@ test('Contacts: stage boxes are one width and Agent / Type sit with the right-ha
   expect(typeBox!.x).toBeLessThan(taskBox!.x);
   expect((await type.innerText()).trim()).toBe('Type');
 });
+
+test('Contacts: the Agent list shows every agent at once, with no scrollbar', async ({ page }) => {
+  await page.goto('/leads');
+  await expect(page.getByTestId('pipeline-stage-ribbon')).toBeVisible({ timeout: 30_000 });
+  await page.getByTestId('ribbon-agent-filter').click();
+  const chips = page.getByText('Filter by agent').locator('xpath=../..').locator('.grid');
+  await expect(chips).toBeVisible();
+  const { scroll, shown } = await chips.evaluate((el) => ({ scroll: el.scrollHeight, shown: el.clientHeight }));
+  expect(scroll, 'the chip grid must not need scrolling').toBeLessThanOrEqual(shown);
+});
