@@ -202,7 +202,7 @@ const CAPABILITY_INFO: Record<string, { label: string; hint: string }> = {
     label: 'Reassign records (change owner)',
     hint: 'Lets the role use the "Reassign" button on list views to hand records to another user.',
   },
-  'records.move_between_modules': { label: 'Move between Leads and Inventory', hint: 'Lets this role move a record between Leads and Inventory while retaining matching data and history.' },
+  'records.move_between_modules': { label: 'Move between Contacts, Inventories and Associates', hint: 'Lets this role move a record between Contacts, Inventories and Associates while retaining matching data and history.' },
   'records.mass_edit': { label: 'Bulk edit records', hint: 'Edit a field across many selected records at once.' },
   'records.mass_delete': { label: 'Bulk delete records', hint: 'Delete many selected records at once.' },
   'comments.delete': { label: 'Delete comments', hint: 'Remove a comment from a record, anybody\'s. Off for everybody but admins until ticked here.' },
